@@ -1,6 +1,6 @@
 """The coach: today's plan and targeted drills, chosen from the learner model.
 
-The plan follows the daily loop in docs/ARCHITECTURE_PLAN.md: warm-up (Part 1),
+The plan is a daily loop: warm-up (Part 1),
 long turn (Part 2), drills for the two weakest sub-skills, then due review cards.
 Drills are templates per skill, filled with the learner's own words where possible
 (their unclear words, their grammar mistakes), so practice targets what they actually said.
