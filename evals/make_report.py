@@ -71,10 +71,28 @@ def main() -> None:
             "",
         ]
 
+    rd = _load("reading")
+    if rd:
+        out += [
+            "## 3. Reading-aloud scoring, end to end",
+            "",
+            f"{rd['method']}. {rd['passages']} passages, one per level.",
+            "",
+            _table(["False alarms on exact readings", "Mean accuracy on exact readings", "Planted mistakes caught (recall)", "Flags that were real mistakes (precision)"],
+                   [[f"{rd['false_alarm_rate_clean']:.1%}", f"{rd['clean_reading_accuracy_mean']:.1%}", f"{rd['error_detection_recall']:.1%}", f"{rd['error_detection_precision']:.1%}"]]),
+            "",
+            _table(["Passage", "Level", "Score, exact reading", "Score, with mistakes", "Missed"],
+                   [[r["passage"], r["level"], r["clean_overall"], r["errors_overall"], ", ".join(r["missed"]) or "-"] for r in rd["rows"]]),
+            "",
+            "Missed mistakes are minimal pairs (for example *class* read for *glass*): Whisper's language model maps them back to the word that "
+            "fits the sentence. Catching these needs phoneme-level recognition, which is listed under limitations.",
+            "",
+        ]
+
     rel = _load("relevance")
     if rel:
         out += [
-            "## 3. Answer relevance (embeddings)",
+            "## 4. Answer relevance (embeddings)",
             "",
             f"{rel['model']} cosine similarity between question and answer. {rel['n_positive']} on-topic pairs and "
             f"{rel['n_negative']} off-topic pairs (each answer against questions from other topics).",
@@ -90,7 +108,7 @@ def main() -> None:
     if off:
         g, e, x, lr, bd = off["grammar_range"], off["evidence"], off["examiner"], off["learner"], off["bands"]
         out += [
-            "## 4. Grammatical range detector",
+            "## 5. Grammatical range detector",
             "",
             f"{g['n_sentences']} hand-labelled spoken sentences, five complex structures. Micro precision {g['micro_precision']}, "
             f"recall {g['micro_recall']}, F1 **{g['micro_f1']}**.",
@@ -99,20 +117,20 @@ def main() -> None:
             "",
             "Known errors: " + ("; ".join(f"“{err['text']}” predicted {err['pred']}, gold {err['gold']}" for err in g["errors"]) or "none") + ".",
             "",
-            "## 5. Evidence filter (hallucination guard)",
+            "## 6. Evidence filter (hallucination guard)",
             "",
             f"Language-model feedback is kept only if its quote appears in the transcript. On {e['n_quotes']} adversarial quotes "
             f"(invented, paraphrased, silently corrected, words skipped): accuracy **{e['accuracy']}**, fabrications blocked "
             f"{e['fabrications_blocked']}, real quotes kept {e['real_quotes_kept']}.",
             "",
-            "## 6. Examiner agent",
+            "## 7. Examiner agent",
             "",
             f"{x['n_tests']} simulated tests with random answer lengths through the LangGraph examiner. Checks: part order, two Part 1 "
             "topics, one cue card with 1 + 2 min timing, Part 3 linked to the cue card, introductions, probes only for short Part 3 "
             f"answers and at most two, test always finishes. Compliance **{x['compliance']:.0%}**"
             + (f"; failures {x['failures']}" if x["failures"] else "") + ".",
             "",
-            "## 7. Learner model (Bayesian knowledge tracing)",
+            "## 8. Learner model (Bayesian knowledge tracing)",
             "",
             f"Next-observation prediction on {lr['simulated_learners']} simulated learners ({lr['observations']} observations) whose true "
             "learning, slip and guess rates are drawn at random, so they differ from the model's fixed parameters.",
@@ -122,7 +140,7 @@ def main() -> None:
                     ["last observation", lr["last_obs_auc"], lr["last_obs_accuracy"], "-"],
                     ["majority / mean", "0.5", lr["majority_accuracy"], lr["majority_rmse"]]]),
             "",
-            "## 8. Band estimator sanity",
+            "## 9. Band estimator sanity",
             "",
             f"Synthetic speakers from weakest to strongest: every criterion is monotonic ({'yes' if bd['monotonic'] else 'NO'}), "
             f"ranges contain their midpoint ({'yes' if bd['ranges_contain_midpoint'] else 'NO'}), overall band moves from "

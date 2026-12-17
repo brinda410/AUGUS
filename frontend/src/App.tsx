@@ -12,6 +12,11 @@ const Coach = lazy(() => import('./pages/Coach'))
 const History = lazy(() => import('./pages/History'))
 const Landing = lazy(() => import('./pages/Landing'))
 const MockTest = lazy(() => import('./pages/MockTest'))
+const PathPage = lazy(() => import('./pages/Path'))
+const ReadingHome = lazy(() => import('./pages/Reading').then((m) => ({ default: m.ReadingHome })))
+const ReadPassage = lazy(() => import('./pages/Reading').then((m) => ({ default: m.ReadPassage })))
+const ReadingResult = lazy(() => import('./pages/Reading').then((m) => ({ default: m.ReadingResult })))
+const Words = lazy(() => import('./pages/Words'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Report = lazy(() => import('./pages/Report'))
 const Review = lazy(() => import('./pages/Review'))
@@ -24,6 +29,9 @@ const TITLES: [RegExp, string][] = [
   [/^\/login/, 'Sign in'],
   [/^\/register/, 'Create account'],
   [/^\/coach/, 'Coach'],
+  [/^\/path/, 'My path'],
+  [/^\/reading/, 'Reading aloud'],
+  [/^\/words/, 'Daily words'],
   [/^\/review/, 'Review'],
   [/^\/practice/, 'Practice'],
   [/^\/mock-test/, 'Mock test'],
@@ -60,6 +68,11 @@ export default function App() {
         >
           <Route index element={<Home />} />
           <Route path="coach" element={<Coach />} />
+          <Route path="path" element={<PathPage />} />
+          <Route path="reading" element={<ReadingHome />} />
+          <Route path="reading/:id" element={<ReadPassage />} />
+          <Route path="reading/result/:id" element={<ReadingResult />} />
+          <Route path="words" element={<Words />} />
           <Route path="review" element={<Review />} />
           <Route path="practice" element={<Practice />} />
           <Route path="practice/:part" element={<Practice />} />

@@ -5,7 +5,6 @@ import secrets
 from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
@@ -36,10 +35,12 @@ from .db import (
     AuditEvent,
     AuthSession,
     PracticeSession,
+    ReadingAttempt,
     Retry,
     ReviewCard,
     SkillState,
     User,
+    VocabEntry,
     get_engine,
     get_session,
     init_db,
@@ -47,6 +48,8 @@ from .db import (
 from .learner import coach, review, skills
 from .pipeline import analyse
 from .questions import QUESTIONS, Question, as_dict
+from .routers import reading as reading_routes
+from .routers import words as words_routes
 from .security import (
     CurrentUser,
     audit,
@@ -66,6 +69,7 @@ from .security import (
     verify_password,
 )
 from .speech.transcriber import transcriber
+from .uploads import save_upload
 
 settings = get_settings()
 observability.configure_logging(json_logs=settings.environment == "production")
@@ -82,6 +86,10 @@ def _housekeeping() -> None:
                 (settings.audio_dir / a.audio_file).unlink(missing_ok=True)
                 a.audio_file = ""
                 db.add(a)
+            for r in db.exec(select(ReadingAttempt).where(ReadingAttempt.created_at < cutoff, ReadingAttempt.audio_file != "")).all():
+                (settings.audio_dir / r.audio_file).unlink(missing_ok=True)
+                r.audio_file = ""
+                db.add(r)
         for demo in db.exec(select(User).where(col(User.is_demo).is_(True), User.created_at < now - timedelta(days=1))).all():
             _delete_user_data(db, demo.id, delete_account=True)
         db.commit()
@@ -115,6 +123,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="AUGUS API", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
+app.include_router(reading_routes.router)
+app.include_router(words_routes.router)
 
 if settings.environment != "production":
     app.add_middleware(
@@ -168,39 +178,6 @@ async def unhandled(request: Request, exc: Exception):
 DB = Annotated[Session, Depends(get_session)]
 
 # ---------------------------------------------------------------- helpers
-
-_SIGNATURES = (
-    (0, b"\x1a\x45\xdf\xa3", ".webm"),  # WebM / Matroska (Chrome, Firefox, Edge)
-    (0, b"OggS", ".ogg"),
-    (0, b"RIFF", ".wav"),
-    (4, b"ftyp", ".m4a"),  # MP4 / M4A (Safari)
-    (0, b"ID3", ".mp3"),
-)
-
-
-def _sniff_audio(head: bytes) -> str | None:
-    for offset, magic, ext in _SIGNATURES:
-        if head[offset : offset + len(magic)] == magic:
-            return ext
-    return None
-
-
-async def _save_upload(upload: UploadFile) -> Path:
-    limit = settings.max_upload_mb * 1024 * 1024
-    data = bytearray()
-    while chunk := await upload.read(1024 * 1024):
-        data.extend(chunk)
-        if len(data) > limit:
-            raise HTTPException(413, f"Recording is larger than {settings.max_upload_mb} MB.")
-    if len(data) < 1000:
-        raise HTTPException(400, "The recording is empty. Check that your microphone is working.")
-    ext = _sniff_audio(bytes(data[:16]))
-    if ext is None:
-        raise HTTPException(415, "Unsupported audio format.")
-    path = settings.audio_dir / f"{uuid4().hex}{ext}"
-    path.write_bytes(data)
-    return path
-
 
 def _summary(a: Attempt) -> dict:
     return {
@@ -256,7 +233,7 @@ def _update_learner(db: Session, user: User, attempt: Attempt) -> dict:
 
 
 async def _analyse_and_store(db: Session, user: User, question: Question, audio: UploadFile, session_id: str | None) -> tuple[Attempt, dict]:
-    path = await _save_upload(audio)
+    path = await save_upload(audio)
     try:
         result = await run_in_threadpool(analyse, path, question)
         observability.ANALYSES.labels("ok").inc()
@@ -303,6 +280,11 @@ def _delete_user_data(db: Session, user_id: str, delete_account: bool = False) -
     db.exec(delete(PracticeSession).where(PracticeSession.user_id == user_id))
     db.exec(delete(ReviewCard).where(ReviewCard.user_id == user_id))
     db.exec(delete(SkillState).where(SkillState.user_id == user_id))
+    for r in db.exec(select(ReadingAttempt).where(ReadingAttempt.user_id == user_id)).all():
+        if r.audio_file:
+            (settings.audio_dir / r.audio_file).unlink(missing_ok=True)
+    db.exec(delete(ReadingAttempt).where(ReadingAttempt.user_id == user_id))
+    db.exec(delete(VocabEntry).where(VocabEntry.user_id == user_id))
     if delete_account:
         db.exec(delete(AuthSession).where(AuthSession.user_id == user_id))
         user = db.get(User, user_id)
@@ -507,6 +489,8 @@ def export_data(request: Request, db: DB, user: CurrentUser) -> JSONResponse:
         "answers": [_full(a) for a in attempts],
         "review_cards": [c.model_dump(mode="json") for c in cards],
         "skills": [s.model_dump(mode="json") for s in states],
+        "readings": [r.model_dump(mode="json") for r in db.exec(select(ReadingAttempt).where(ReadingAttempt.user_id == user.id)).all()],
+        "words": [w.model_dump(mode="json") for w in db.exec(select(VocabEntry).where(VocabEntry.user_id == user.id)).all()],
     }
     return JSONResponse(payload, headers={"Content-Disposition": 'attachment; filename="augus-export.json"'})
 
@@ -680,7 +664,7 @@ async def retry_sentence(
     must_include: str | None = Form(None, max_length=200),
 ) -> dict:
     _get_attempt(db, user, attempt_id)
-    path = await _save_upload(audio)
+    path = await save_upload(audio)
     try:
         heard = (await run_in_threadpool(transcriber.transcribe, path)).text
     except Exception:
@@ -758,6 +742,37 @@ def coach_plan(db: DB, user: CurrentUser) -> dict:
     plan = coach.daily_plan(_skill_states(db, user.id), _recent_topics(db, user), due, list(dict.fromkeys(unclear)))
     plan["skills"] = coach.mastery_table(_skill_states(db, user.id))
     return plan
+
+
+@app.get("/api/path")
+def path(db: DB, user: CurrentUser) -> dict:
+    from .learner.path import Facts, learning_path
+    from .reading.passages import PASSAGES
+
+    attempts = db.exec(select(Attempt).where(Attempt.user_id == user.id).order_by(Attempt.created_at.desc())).all()
+    by_part = Counter(a.part for a in attempts if a.metrics.get("word_count", 0) >= 25)
+
+    def mids(key: str) -> list[float]:
+        return [a.bands[key]["mid"] for a in attempts if isinstance(a.bands.get(key), dict)]
+
+    readings = db.exec(select(ReadingAttempt).where(ReadingAttempt.user_id == user.id)).all()
+    best: dict[str, int] = {}
+    for r in readings:
+        best[r.passage_id] = max(best.get(r.passage_id, 0), int(r.result.get("overall", 0)))
+    mock_scores = []
+    for s in db.exec(select(PracticeSession).where(PracticeSession.user_id == user.id, PracticeSession.kind == "mock")).all():
+        if s.state and examiner.view(s.state)["finished"]:
+            overall = [a.bands["overall"]["mid"] for a in attempts if a.session_id == s.id and isinstance(a.bands.get("overall"), dict)]
+            if overall:
+                mock_scores.append(sum(overall) / len(overall))
+    reviews = db.exec(select(func.coalesce(func.sum(ReviewCard.reviews), 0)).where(ReviewCard.user_id == user.id)).one()
+    learnt = db.exec(select(func.count()).select_from(VocabEntry).where(VocabEntry.user_id == user.id, VocabEntry.status == "learnt")).one()
+    facts = Facts(
+        answers_by_part=dict(by_part), recent_overall=mids("overall"), recent_fluency=mids("fluency"),
+        reading_best=best, passage_levels={p.id: p.level for p in PASSAGES.values()}, words_learnt=learnt,
+        mock_overall=mock_scores, reviews_done=int(reviews), mastery=_skill_states(db, user.id),
+    )
+    return learning_path(facts)
 
 
 @app.get("/api/review/due")

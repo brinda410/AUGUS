@@ -10,14 +10,21 @@ export function LogoMark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <defs>
-        <linearGradient id={gradient} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#3D6BF3" />
+        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#4F46E5" />
           <stop offset="0.55" stopColor="#8B5CF6" />
-          <stop offset="1" stopColor="#E0567A" />
+          <stop offset="1" stopColor="#EC4899" />
         </linearGradient>
       </defs>
-      <path d="M7.5 25 L16 6.5 L24.5 25" fill="none" stroke={`url(#${gradient})`} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M10.8 18.2 q1.3 -2.6 2.6 0 t2.6 0 t2.6 0 t2.6 0" fill="none" stroke={`url(#${gradient})`} strokeWidth="2.4" strokeLinecap="round" />
+      <rect x="1" y="1" width="30" height="30" rx="9" fill={`url(#${gradient})`} />
+      {/* a voice waveform: the bars rise to a peak like a spoken stress */}
+      <g stroke="#fff" strokeWidth="2.6" strokeLinecap="round">
+        <line x1="8" y1="14" x2="8" y2="18" />
+        <line x1="12" y1="11" x2="12" y2="21" />
+        <line x1="16" y1="7.5" x2="16" y2="24.5" />
+        <line x1="20" y1="11" x2="20" y2="21" />
+        <line x1="24" y1="14" x2="24" y2="18" />
+      </g>
     </svg>
   )
 }

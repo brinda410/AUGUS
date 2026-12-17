@@ -247,3 +247,163 @@ export interface Health {
   registration: boolean
   demo: boolean
 }
+
+// ------------------------------------------------------------------ reading aloud
+
+export type ReadingLevelKey = 'beginner' | 'intermediate' | 'upper' | 'advanced'
+
+export interface ReadingLevel {
+  key: ReadingLevelKey
+  label: string
+  cefr: string
+  target_wpm: number
+  order: number
+}
+
+export interface Passage {
+  id: string
+  level: ReadingLevelKey
+  level_label: string
+  cefr: string
+  title: string
+  focus: string
+  text: string
+  target_wpm: number
+  word_count: number
+  best?: number | null
+  attempts?: number
+}
+
+export interface PassageList {
+  levels: ReadingLevel[]
+  passages: Passage[]
+  recommended: string
+}
+
+export type ReadWordStatus = 'correct' | 'unclear' | 'misread' | 'skipped'
+
+export interface ReadingResult {
+  overall: number
+  scores: { accuracy: number; pace: number; phrasing: number; clarity: number; expression: number | null }
+  accuracy: number
+  wcpm: number
+  target_wpm: number
+  completion: number
+  reading_time_s: number
+  counts: Record<'words' | 'correct' | 'unclear' | 'misread' | 'skipped' | 'fillers' | 'repetitions' | 'insertions' | 'mid_phrase_pauses', number>
+  punctuation_pause_share: number
+  pitch_variation_st: number
+  misread: { word: string; heard: string | null }[]
+  skipped: string[]
+  unclear: string[]
+  hesitations: string[]
+  words: { text: string; status: ReadWordStatus; heard: string | null; start: number | null }[]
+  verdict: string
+  suggestions: { area: string; tip: string }[]
+}
+
+export interface ReadingSummary {
+  id: string
+  created_at: string
+  passage_id: string
+  level: ReadingLevelKey
+  title: string
+  overall: number
+  accuracy: number
+  wcpm: number
+  duration_s: number
+  has_audio: boolean
+}
+
+export interface ReadingAttempt extends ReadingSummary {
+  passage: Passage | null
+  transcript: string
+  result: ReadingResult
+  prosody: { pitch_contour?: (number | null)[]; pitch_variation_st?: number; monotone?: boolean }
+  cards_added?: number
+}
+
+// ------------------------------------------------------------------ daily words
+
+export interface WordEntry {
+  word: string
+  pos: string
+  level: string
+  topic: string
+  definition: string
+  collocations: string[]
+  examples: string[]
+  status: 'new' | 'learnt'
+  sentence: string
+  attempts: number
+  assigned_on: string
+  learnt_at: string | null
+}
+
+export interface WordStats {
+  learnt: number
+  learnt_today: number
+  streak_days: number
+  bank_size: number
+  by_level: Record<string, number>
+  last_7_days: { date: string; learnt: number }[]
+}
+
+export interface WordsToday {
+  date: string
+  words: WordEntry[]
+  stats: WordStats
+  more_available: boolean
+}
+
+export interface SentenceCheck {
+  ok: boolean
+  problems: string[]
+  collocation: string | null
+  praise: string | null
+}
+
+export interface DictionaryEntry {
+  source: 'augus' | 'dictionaryapi.dev'
+  word: string
+  phonetic?: string | null
+  pos?: string
+  level?: string
+  definition?: string
+  collocations?: string[]
+  examples?: string[]
+  meanings?: { pos: string; definition: string; example?: string | null }[]
+}
+
+// ------------------------------------------------------------------ learning path
+
+export interface PathGoal {
+  key: string
+  label: string
+  current: number
+  target: number
+  progress: number
+  done: boolean
+  link: string
+  display: string
+}
+
+export interface PathStage {
+  key: string
+  title: string
+  cefr: string
+  ielts: string
+  summary: string
+  goals: PathGoal[]
+  from: number
+  to: number
+  progress: number
+  done: boolean
+}
+
+export interface LearningPath {
+  score: number
+  current_stage: string
+  stages: PathStage[]
+  next: PathGoal[]
+}

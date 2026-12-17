@@ -29,3 +29,6 @@ ml/**/features_*.parquet
 
 # Local editor/agent settings
 .claude/
+.coverage
+coverage.xml
+htmlcov/

@@ -1,0 +1,70 @@
+{
+ "model_version": "lgbm-so762-20261217",
+ "target": "speechocean762 utterance accuracy (0-10, five experts)",
+ "split": "official speaker-disjoint train/test split, every 4th utterance",
+ "n_train": 625,
+ "n_test": 625,
+ "speakers_train": 125,
+ "speakers_test": 125,
+ "cv_pearson_lightgbm": 0.632,
+ "params": {
+  "num_leaves": 7,
+  "learning_rate": 0.03,
+  "min_child_samples": 25
+ },
+ "test": {
+  "rule_baseline_confidence": {
+   "pearson_r": 0.141,
+   "spearman_rho": 0.24,
+   "mae": 2.925,
+   "within_1_point": 0.408
+  },
+  "ridge_regression": {
+   "pearson_r": 0.529,
+   "spearman_rho": 0.461,
+   "mae": 0.994,
+   "within_1_point": 0.6
+  },
+  "lightgbm": {
+   "pearson_r": 0.557,
+   "spearman_rho": 0.48,
+   "mae": 0.965,
+   "within_1_point": 0.63
+  }
+ },
+ "feature_importance_gain": {
+  "share_below_90": 2829.8,
+  "n_words": 2346.4,
+  "word_dur_mean": 1839.7,
+  "share_below_70": 1343.3,
+  "conf_median": 785.8,
+  "conf_min": 725.8,
+  "share_below_50": 665.9,
+  "artic_rate_wps": 648.9,
+  "pause_share": 569.0,
+  "conf_std": 433.2,
+  "voiced_share": 359.2,
+  "word_dur_std": 287.4,
+  "conf_mean": 278.8,
+  "conf_p25": 246.5,
+  "conf_p10": 155.5,
+  "intensity_variation_db": 117.8,
+  "pitch_range_st": 105.1,
+  "pitch_variation_st": 102.8
+ },
+ "feature_correlations_test": {
+  "fluency": {
+   "artic_rate_wps": 0.141,
+   "pause_share": -0.212,
+   "pitch_variation_st": -0.031,
+   "conf_mean": 0.023
+  },
+  "prosodic": {
+   "artic_rate_wps": 0.15,
+   "pause_share": -0.178,
+   "pitch_variation_st": -0.01,
+   "conf_mean": 0.038
+  }
+ },
+ "trained_at": "2026-12-17T09:54:07+00:00"
+}
