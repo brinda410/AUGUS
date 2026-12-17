@@ -27,8 +27,7 @@ evals/.cache/
 ml/.cache/
 ml/**/features_*.parquet
 
-# Local editor/agent settings
-.claude/
+# Test coverage
 .coverage
 coverage.xml
 htmlcov/
