@@ -8,11 +8,14 @@ Voice-activity filtering is off so word timings keep the real pauses.
 
 import logging
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+
+import numpy as np
 
 from ..analysis.fluency import Word
 from ..config import get_settings
+from .audio import SAMPLE_RATE, load_audio
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +27,7 @@ class Transcription:
     text: str
     words: list[Word]
     duration_s: float
+    audio: np.ndarray | None = field(default=None, repr=False)  # 16 kHz mono signal for later stages
 
 
 class Transcriber:
@@ -56,9 +60,13 @@ class Transcriber:
             return self._model
 
     def transcribe(self, audio_path: Path) -> Transcription:
+        audio = load_audio(audio_path)
+        return self.transcribe_array(audio)
+
+    def transcribe_array(self, audio: np.ndarray) -> Transcription:
         model = self._get_model()
-        segments, info = model.transcribe(
-            str(audio_path),
+        segments, _info = model.transcribe(
+            audio,
             language="en",
             beam_size=5,
             word_timestamps=True,
@@ -73,7 +81,7 @@ class Transcriber:
                 if text:
                     words.append(Word(text=text, start=float(w.start), end=float(w.end), probability=float(w.probability)))
         text = " ".join(w.text for w in words)
-        return Transcription(text=text, words=words, duration_s=float(info.duration))
+        return Transcription(text=text, words=words, duration_s=round(len(audio) / SAMPLE_RATE, 2), audio=audio)
 
 
 transcriber = Transcriber()

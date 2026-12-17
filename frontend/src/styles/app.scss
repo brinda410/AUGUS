@@ -669,3 +669,85 @@ mark.rewrite-change {
     animation: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ Auth */
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(1200px 500px at 50% -10%, #eef2ff 0%, #fff 60%);
+}
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border: 1px solid #e3e6eb;
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.06);
+}
+
+/* ------------------------------------------------------------------ Landing */
+.landing { min-height: 100vh; background: #fff; }
+.landing-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px clamp(16px, 4vw, 48px); position: sticky; top: 0; background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px); z-index: 10;
+}
+.landing-hero {
+  text-align: center; max-width: 860px; margin: 0 auto; padding: clamp(48px, 10vw, 112px) 20px 48px;
+  h1 { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.08; margin-bottom: 20px; }
+  .lead { max-width: 620px; margin-bottom: 28px; }
+}
+.landing-band { padding: 0 clamp(16px, 4vw, 48px) 48px; }
+.landing-grid {
+  display: grid; gap: 16px; max-width: 1120px; margin: 0 auto;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.feature-card {
+  border: 1px solid #e3e6eb; border-radius: 20px; padding: 22px; background: #fff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  &:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }
+}
+.feature-icon {
+  display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+  background: var(--c-tint); color: var(--c-text); font-size: 1.2rem;
+}
+.landing-steps {
+  display: grid; gap: 16px; max-width: 1120px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 48px) 48px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  .step { display: flex; gap: 12px; align-items: flex-start; }
+}
+.step-n {
+  display: inline-grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--ag-surface); font-size: 0.85rem; font-weight: 600;
+}
+.landing-honest { display: flex; gap: 16px; max-width: 1024px; margin: 0 auto 48px; align-items: flex-start; }
+.landing-footer { text-align: center; padding: 24px; border-top: 1px solid #e3e6eb; }
+
+/* ------------------------------------------------------------------ Sidebar user */
+.user-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px 4px; }
+.avatar {
+  display: inline-grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--ag-gradient); color: #fff; font-weight: 600; font-size: 0.9rem;
+}
+.sidebar.collapsed .user-row { justify-content: center; padding-inline: 0; }
+
+/* ------------------------------------------------------------------ Coach, skills, review */
+.skill-row { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; gap: 10px; align-items: center; margin-bottom: 8px; }
+.skill-track { height: 8px; border-radius: 99px; background: var(--c-tint); overflow: hidden; }
+.skill-fill { height: 100%; border-radius: 99px; background: var(--c-fill); transition: width 0.4s ease; }
+.chip-btn { border: 0; cursor: pointer; &:hover { background: var(--ag-surface-2); } }
+.chip-done { background: var(--ag-fluency-tint); color: var(--ag-fluency); }
+.review-card {
+  border: 1px solid #e3e6eb; border-radius: 24px; padding: clamp(20px, 4vw, 36px); background: #fff;
+  border-top: 4px solid var(--c-fill);
+}
+
+/* ------------------------------------------------------------------ Pronunciation heatmap */
+.heatmap { display: flex; flex-wrap: wrap; gap: 4px; line-height: 1.9; }
+.heat { padding: 0 6px; border-radius: 6px; font-size: 0.92rem; }
+.heat-good { background: #ecfdf5; color: #065f46; }
+.heat-check { background: #fef3c7; color: #92400e; }
+.heat-unclear { background: #ffe4e6; color: #9f1239; font-weight: 500; }

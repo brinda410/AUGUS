@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, Loading, PageTitle } from '../components/ui'
 import { api } from '../lib/api'
 import { CRITERIA, CRITERION_FILL, errorLabel, shortDate } from '../lib/format'
 import type { Progress as ProgressData } from '../lib/types'
+import { SkillBars } from './Coach'
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -51,10 +52,18 @@ export default function Progress() {
       <PageTitle title="Progress" subtitle="Estimates per answer, from your own recordings." />
 
       <div className="row g-3 mb-4">
-        <div className="col-6 col-lg-3"><Stat value={`${data.totals.answers}`} label="answers" /></div>
-        <div className="col-6 col-lg-3"><Stat value={`${data.totals.minutes_spoken}`} label="minutes spoken" /></div>
-        <div className="col-6 col-lg-3"><Stat value={`${data.totals.streak_days}`} label="day streak" /></div>
-        <div className="col-6 col-lg-3"><Stat value={passRate} label="say-it-again fixes passed" /></div>
+        <div className="col-6 col-lg">
+          <div className="soft-card h-100 level-card">
+            <div className="font-display tabular gradient-text" style={{ fontSize: '1.9rem' }}>
+              {data.level.cefr ?? '–'} {data.level.band != null && <span className="fs-6 text-2">· band {data.level.band.toFixed(1)}</span>}
+            </div>
+            <div className="small text-2">estimated level (last 5 answers) · target {data.level.target_band.toFixed(1)}</div>
+          </div>
+        </div>
+        <div className="col-6 col-lg"><Stat value={`${data.totals.answers}`} label="answers" /></div>
+        <div className="col-6 col-lg"><Stat value={`${data.totals.minutes_spoken}`} label="minutes spoken" /></div>
+        <div className="col-6 col-lg"><Stat value={`${data.totals.streak_days}`} label="day streak" /></div>
+        <div className="col-6 col-lg"><Stat value={passRate} label="say-it-again fixes passed" /></div>
       </div>
 
       <section className="panel mb-4">
@@ -116,6 +125,30 @@ export default function Progress() {
                 ))}
               </>
             )}
+          </section>
+        </div>
+      </div>
+
+      <div className="row g-3 mt-1">
+        <div className="col-lg-7">
+          <section className="panel h-100">
+            <div className="panel-title">
+              <i className="bi bi-bar-chart-steps" aria-hidden="true" /> Skill mastery
+              <Link to="/coach" className="ms-auto small fw-normal">Today’s drills</Link>
+            </div>
+            <SkillBars skills={data.skills} />
+          </section>
+        </div>
+        <div className="col-lg-5">
+          <section className="panel h-100">
+            <div className="panel-title"><i className="bi bi-grid-3x3-gap" aria-hidden="true" /> Topic coverage</div>
+            <div className="d-flex flex-wrap gap-2">
+              {data.topics.map((t) => (
+                <span key={t.topic} className={`chip ${t.answers ? 'chip-done' : ''}`} title={`${t.answers} answer(s)`}>
+                  {t.answers > 0 && <i className="bi bi-check2" aria-hidden="true" />} {t.topic}
+                </span>
+              ))}
+            </div>
           </section>
         </div>
       </div>

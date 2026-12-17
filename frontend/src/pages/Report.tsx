@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CoherencePanel, GrammarRangePanel, PronunciationPanel } from '../components/analysis'
 import { BandGrid, HowScored, Metric, RewriteBlock, SayItAgain, TranscriptPlayer } from '../components/report'
 import { ConfirmModal, ErrorState, Loading, useToast } from '../components/ui'
 import { api } from '../lib/api'
@@ -10,7 +11,7 @@ import type { Attempt, GrammarIssue } from '../lib/types'
 function FeedbackNotice({ status }: { status: Attempt['feedback_status'] }) {
   if (status === 'ok') return null
   const text = {
-    disabled: 'Grammar, vocabulary, coherence and the band-up rewrite need the language check. Add a free Gemini API key to backend/.env and restart the server; new answers will include them.',
+    disabled: 'Grammar corrections, word-choice suggestions and the band-up rewrite need the language check (a free Gemini API key in backend/.env). Everything else on this page is measured offline.',
     failed: 'The language check didn’t respond for this answer, so grammar and vocabulary feedback are missing. Delivery measurements below are complete.',
     too_short: 'This answer was too short for a reliable language check. Aim for at least 25 words.',
   }[status]
@@ -152,24 +153,14 @@ export default function Report() {
             ) : (
               <div className="small text-2">No less common words yet. Try a precise adjective or a topic-specific noun next time.</div>
             )}
-            <hr />
-            <div className="c-pronunciation">
-              <div className="d-flex align-items-center gap-2 mb-2">
-                <span className="chip chip-c"><i className="bi bi-soundwave" aria-hidden="true" /> Clarity</span>
-                <span className="small text-2">pronunciation proxy · band {band(attempt.bands.pronunciation?.mid)}</span>
-              </div>
-              <div className="small text-2 mb-2">
-                {Math.round(m.mean_word_confidence * 100)}% average recognition confidence.{' '}
-                {m.unclear_words.length ? 'Words that were hard to recognise:' : 'Every word was recognised clearly.'}
-              </div>
-              <div className="d-flex flex-wrap gap-2">
-                {m.unclear_words.slice(0, 12).map((w) => (
-                  <span key={w} className="chip chip-c">{w}</span>
-                ))}
-              </div>
-            </div>
           </section>
         </div>
+      </div>
+
+      <div className="row g-3 mb-4">
+        <div className="col-lg-6"><PronunciationPanel attempt={attempt} /></div>
+        <div className="col-lg-6"><CoherencePanel attempt={attempt} /></div>
+        <div className="col-12"><GrammarRangePanel attempt={attempt} /></div>
       </div>
 
       {fb && (

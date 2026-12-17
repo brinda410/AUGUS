@@ -1,17 +1,47 @@
 import { useEffect, useState } from 'react'
 import { Offcanvas } from 'react-bootstrap'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import type { AttemptSummary } from '../lib/types'
 import { Brand } from './ui'
 
 const NAV = [
   { to: '/', label: 'Home', icon: 'bi-house', end: true },
+  { to: '/coach', label: 'Coach', icon: 'bi-bullseye' },
   { to: '/practice', label: 'Practice', icon: 'bi-mic' },
   { to: '/mock-test', label: 'Mock test', icon: 'bi-stopwatch' },
+  { to: '/review', label: 'Review', icon: 'bi-collection' },
   { to: '/progress', label: 'Progress', icon: 'bi-graph-up-arrow' },
   { to: '/history', label: 'History', icon: 'bi-clock-history' },
 ]
+
+function UserFooter({ collapsed }: { collapsed: boolean }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  if (!user) return null
+  return (
+    <div className="user-row" title={collapsed ? user.name : undefined}>
+      <span className="avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
+      <span className="nav-label flex-grow-1 text-truncate small">
+        {user.name}
+        {user.is_demo && <span className="chip ms-1" style={{ fontSize: '0.7rem', padding: '0 6px' }}>demo</span>}
+      </span>
+      <button
+        className="icon-btn nav-label"
+        style={{ width: 34, height: 34 }}
+        onClick={async () => {
+          await logout()
+          navigate('/welcome')
+        }}
+        aria-label="Sign out"
+        title="Sign out"
+      >
+        <i className="bi bi-box-arrow-right" aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
 
 function SidebarContent({ collapsed, onToggle, recent, onNavigate }: {
   collapsed: boolean
@@ -62,6 +92,7 @@ function SidebarContent({ collapsed, onToggle, recent, onNavigate }: {
           <i className="bi bi-gear" aria-hidden="true" />
           <span className="nav-label">Settings</span>
         </NavLink>
+        <UserFooter collapsed={collapsed} />
         <div className="sidebar-footer-text small text-3 px-3 pt-2">
           © {new Date().getFullYear()} AUGUS · Scores are estimates, not official IELTS results
         </div>
