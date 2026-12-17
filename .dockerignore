@@ -1,0 +1,16 @@
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/dist
+backend/data
+backend/.env
+.env
+.git
+.github
+evals
+ml
+docs
+*.md
+!frontend/README.md

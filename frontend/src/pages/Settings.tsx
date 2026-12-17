@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Form } from 'react-bootstrap'
+import { AccountSettings } from '../components/AccountSettings'
 import { ConfirmModal, PageTitle, useToast } from '../components/ui'
 import { api } from '../lib/api'
 import { usePrefs } from '../lib/settings'
@@ -64,13 +65,15 @@ export default function Settings() {
     <div className="page" style={{ maxWidth: 760 }}>
       <PageTitle title="Settings" />
 
+      <AccountSettings />
+
       <section className="panel mb-4">
-        <div className="panel-title">Profile</div>
+        <div className="panel-title">Greeting</div>
         <Form onSubmit={saveName} className="d-flex gap-2 flex-wrap">
           <Form.Control value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" aria-label="Your first name" maxLength={40} style={{ maxWidth: 320 }} />
           <Button type="submit" variant="dark">Save</Button>
         </Form>
-        <div className="small text-2 mt-2">Used for your greeting. Stored only in this browser.</div>
+        <div className="small text-2 mt-2">Used for your greeting on the home page. Stored only in this browser.</div>
       </section>
 
       <section className="panel mb-4">
@@ -121,6 +124,16 @@ export default function Settings() {
               label="Language check (grammar, vocabulary, rewrite)"
               detail={health?.feedback.enabled ? `On · ${health.feedback.model}` : 'Off. Add GEMINI_API_KEY to backend/.env and restart the server to turn it on.'}
             />
+            <StatusRow
+              ok={health ? !!health.pronunciation_model : null}
+              label="Pronunciation model"
+              detail={health?.pronunciation_model ? `Trained model ${health.pronunciation_model}` : 'Not installed: using the recognition-confidence proxy.'}
+            />
+            <StatusRow
+              ok={health ? health.embeddings : null}
+              label="Relevance check (sentence embeddings)"
+              detail={health?.embeddings ? 'On · bge-small (ONNX)' : 'Off'}
+            />
           </>
         )}
       </section>
@@ -128,8 +141,9 @@ export default function Settings() {
       <section className="panel mb-4">
         <div className="panel-title">Your data</div>
         <p className="text-2 small">
-          Recordings, transcripts and results are stored on the computer running the AUGUS server. When the language check is
-          on, the transcript text (not the audio) is sent to the Gemini API for analysis.
+          Recordings, transcripts and results are private to your account and stored on the AUGUS server. Recordings are deleted
+          automatically after the retention period. When the language check is on, the transcript text (not the audio) is sent to
+          the Gemini API for analysis.
         </p>
         <Button variant="outline-danger" onClick={() => setConfirm(true)}>
           <i className="bi bi-trash me-1" aria-hidden="true" /> Delete all recordings and results

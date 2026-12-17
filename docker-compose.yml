@@ -1,0 +1,32 @@
+# Production-style run on one machine:   docker compose up -d --build
+# The app listens on port 80 of the host; put HTTPS in front (CloudFront on AWS, see infra/aws).
+services:
+  augus:
+    build: .
+    image: augus:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      WHISPER_MODEL: ${WHISPER_MODEL:-base.en}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+    ports:
+      - "80:8000"
+    volumes:
+      - augus-data:/data
+    # Hardening: read-only root filesystem, no Linux capabilities, no privilege escalation
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 6g
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  augus-data:

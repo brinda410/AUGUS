@@ -1,4 +1,6 @@
-import type { Attempt, AttemptSummary, Health, Progress, Question, RetryResult, SessionReport } from './types'
+import type {
+  Attempt, AttemptSummary, CoachPlan, Health, MockView, Progress, Question, RetryResult, ReviewDue, SessionReport, User,
+} from './types'
 
 export class ApiError extends Error {
   status: number
@@ -8,10 +10,23 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Fired when the server says the session has ended, so the app can show the sign-in page. */
+export const UNAUTHORISED_EVENT = 'augus:unauthorised'
+
+function csrfToken(): string {
+  const match = document.cookie.match(/(?:^|;\s*)augus_csrf=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : ''
+}
+
+const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase()
+  const headers = new Headers(init.headers)
+  if (UNSAFE.has(method)) headers.set('X-CSRF-Token', csrfToken())
   let res: Response
   try {
-    res = await fetch(`/api${path}`, init)
+    res = await fetch(`/api${path}`, { ...init, headers, credentials: 'same-origin' })
   } catch {
     throw new ApiError("Can't reach the AUGUS server. Check that the backend is running on port 8000.", 0)
   }
@@ -20,14 +35,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const body = await res.json()
       if (typeof body.detail === 'string') message = body.detail
+      else if (Array.isArray(body.detail) && body.detail[0]?.msg) message = String(body.detail[0].msg).replace(/^Value error, /, '')
     } catch {
       /* body was not JSON */
     }
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(UNAUTHORISED_EVENT))
     throw new ApiError(message, res.status)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+})
 
 function extensionFor(blob: Blob) {
   if (blob.type.includes('mp4')) return 'm4a'
@@ -35,39 +58,57 @@ function extensionFor(blob: Blob) {
   return 'webm'
 }
 
+function audioForm(audio: Blob, fields: Record<string, string | undefined> = {}) {
+  const form = new FormData()
+  form.append('audio', audio, `answer.${extensionFor(audio)}`)
+  for (const [k, v] of Object.entries(fields)) if (v) form.append(k, v)
+  return form
+}
+
+type AuthResult = { user: User; csrf_token: string }
+
 export const api = {
   health: () => request<Health>('/health'),
+
+  // Accounts
+  me: () => request<{ user: User | null }>('/auth/me'),
+  register: (email: string, name: string, password: string) => request<AuthResult>('/auth/register', json('POST', { email, name, password })),
+  login: (email: string, password: string) => request<AuthResult>('/auth/login', json('POST', { email, password })),
+  demo: () => request<AuthResult>('/auth/demo', { method: 'POST' }),
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
+  changePassword: (current_password: string, new_password: string) => request<void>('/auth/password', json('POST', { current_password, new_password })),
+  updateProfile: (body: Partial<Pick<User, 'name' | 'target_band' | 'allow_training_use'>>) => request<User>('/me', json('PATCH', body)),
+  exportUrl: '/api/me/export',
+  deleteAccount: (password: string) => request<void>('/me', json('DELETE', { password })),
+
+  // Questions and answers
   questions: (params: { part?: number; follow_up_of?: string } = {}) => {
     const q = new URLSearchParams()
     if (params.part) q.set('part', String(params.part))
     if (params.follow_up_of) q.set('follow_up_of', params.follow_up_of)
     return request<Question[]>(`/questions?${q}`)
   },
-  createSession: (kind: 'mock' | 'daily') =>
-    request<{ id: string }>('/sessions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind }),
-    }),
   session: (id: string) => request<SessionReport>(`/sessions/${encodeURIComponent(id)}`),
-  submitAttempt: (audio: Blob, questionId: string, sessionId?: string) => {
-    const form = new FormData()
-    form.append('audio', audio, `answer.${extensionFor(audio)}`)
-    form.append('question_id', questionId)
-    if (sessionId) form.append('session_id', sessionId)
-    return request<Attempt>('/attempts', { method: 'POST', body: form })
-  },
+  submitAttempt: (audio: Blob, questionId: string, sessionId?: string) =>
+    request<Attempt>('/attempts', { method: 'POST', body: audioForm(audio, { question_id: questionId, session_id: sessionId }) }),
   attempts: (limit = 50) => request<AttemptSummary[]>(`/attempts?limit=${limit}`),
   attempt: (id: string) => request<Attempt>(`/attempts/${encodeURIComponent(id)}`),
   audioUrl: (id: string) => `/api/attempts/${encodeURIComponent(id)}/audio`,
   deleteAttempt: (id: string) => request<void>(`/attempts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  retry: (id: string, audio: Blob, target: string, mustInclude?: string) => {
-    const form = new FormData()
-    form.append('audio', audio, `retry.${extensionFor(audio)}`)
-    form.append('target', target)
-    if (mustInclude) form.append('must_include', mustInclude)
-    return request<RetryResult>(`/attempts/${encodeURIComponent(id)}/retry`, { method: 'POST', body: form })
-  },
+  retry: (id: string, audio: Blob, target: string, mustInclude?: string) =>
+    request<RetryResult>(`/attempts/${encodeURIComponent(id)}/retry`, { method: 'POST', body: audioForm(audio, { target, must_include: mustInclude }) }),
+
+  // Examiner agent (mock test)
+  startMock: () => request<MockView>('/mock', { method: 'POST' }),
+  mockAnswer: (sessionId: string, audio: Blob) =>
+    request<MockView>(`/mock/${encodeURIComponent(sessionId)}/answer`, { method: 'POST', body: audioForm(audio) }),
+  mockSkip: (sessionId: string) => request<MockView>(`/mock/${encodeURIComponent(sessionId)}/skip`, { method: 'POST' }),
+
+  // Learner model
   progress: () => request<Progress>('/progress'),
+  coachPlan: () => request<CoachPlan>('/coach/plan'),
+  reviewDue: () => request<ReviewDue>('/review/due'),
+  gradeCard: (id: string, rating: 1 | 2 | 3 | 4) => request<{ due: string }>(`/review/${encodeURIComponent(id)}`, json('POST', { rating })),
+
   deleteAll: () => request<void>('/data', { method: 'DELETE' }),
 }

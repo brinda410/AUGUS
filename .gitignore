@@ -24,3 +24,5 @@ frontend/dist/
 # Large model and dataset caches (evals)
 evals/.cache/
 
+ml/.cache/
+ml/**/features_*.parquet

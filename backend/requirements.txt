@@ -1,8 +1,33 @@
+# API
 fastapi>=0.115
 uvicorn[standard]>=0.30
 python-multipart>=0.0.9
 sqlmodel>=0.0.22
 pydantic-settings>=2.4
+email-validator>=2.2
+psycopg[binary]>=3.2      # PostgreSQL driver (production)
+
+# Security
+argon2-cffi>=23.1
+
+# Speech and audio
 faster-whisper>=1.1
+av>=14
+praat-parselmouth>=0.4.5
+soundfile>=0.12
+
+# Language analysis and ML
 wordfreq>=3.1
+fastembed>=0.4            # ONNX sentence embeddings (bge-small)
+lightgbm>=4.5             # pronunciation scorer
+numpy>=1.26
+
+# Agents and LLM
+langgraph>=0.2
 google-genai>=1.0
+
+# Learner model
+fsrs>=5.0
+
+# Observability
+prometheus-client>=0.20

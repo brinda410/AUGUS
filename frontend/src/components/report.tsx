@@ -25,9 +25,10 @@ export function HowScored({ bands }: { bands: Bands }) {
         <div className="fw-medium mb-1">How these estimates work</div>
         <div className="small text-2">
           Each range comes from measurements of this recording (speech rate, pauses, fillers, word variety, recognition
-          confidence) and, when the language check is on, verified grammar and vocabulary issues. The rules are version{' '}
-          <code>{bands.version}</code> and are not yet calibrated against official IELTS scores, so treat them as a guide to
-          direction, not a test result.
+          confidence, pitch, linking devices, complex structures, answer relevance), a pronunciation model trained on expert
+          scores and, when the language check is on, verified grammar and vocabulary issues. Version <code>{bands.version}</code>.
+          The mapping to IELTS bands is not calibrated against official results, so treat it as a guide to direction, not a test
+          result.
         </div>
       </Popover.Body>
     </Popover>
@@ -62,6 +63,7 @@ export function BandGrid({ bands }: { bands: Bands }) {
                   <RangeBar range={range} />
                   <div className="small mt-2" style={{ color: 'var(--c-text)' }}>
                     From {range.basis?.join(', ')}
+                    {range.confidence === 'low' && <span className="d-block text-3">Low confidence: wider range</span>}
                   </div>
                 </>
               ) : (
@@ -133,6 +135,17 @@ export function TranscriptPlayer({ attempt }: { attempt: Attempt }) {
     if (!el) return
     if (el.paused) el.play().catch(() => setAudioError(true))
     else el.pause()
+  }
+
+  if (attempt.has_audio === false) {
+    return (
+      <div>
+        <Alert variant="light" className="rounded-4 border py-2 small">
+          No recording is stored for this answer (sample data, or deleted after the retention period). The transcript is below.
+        </Alert>
+        <p className="transcript mb-0">{attempt.transcript}</p>
+      </div>
+    )
   }
 
   return (
