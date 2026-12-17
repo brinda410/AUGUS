@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets and local data
+.env
+backend/data/
+
+# Node
+node_modules/
+frontend/dist/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Editor extension runtime files
+.github/modernize/
+
+# Large model and dataset caches (evals)
+evals/.cache/
+

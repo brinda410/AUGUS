@@ -1,0 +1,8 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+sqlmodel>=0.0.22
+pydantic-settings>=2.4
+faster-whisper>=1.1
+wordfreq>=3.1
+google-genai>=1.0
