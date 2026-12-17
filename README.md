@@ -206,4 +206,6 @@ infra/aws/              CloudFormation stack and deploy scripts
 
 ## License and data
 
-Code: MIT. speechocean762 is CC BY 4.0 (Zhang et al., 2021). The question bank is original.
+Code: MIT. speechocean762 is CC BY 4.0 (Zhang et al., 2021). The questions, reading passages and word bank were written for AUGUS.
+
+IELTS is a registered trademark of the British Council, IDP: IELTS Australia and Cambridge University Press & Assessment. AUGUS is an independent project and is not affiliated with or endorsed by them.
