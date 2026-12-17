@@ -1,10 +1,13 @@
 {
  "method": "Windows voices read each passage exactly, then again with 2 misread words and 1 skipped phrase planted; audio goes through the full pipeline (Whisper, alignment, scoring)",
- "passages": 4,
+ "passages": 12,
  "false_alarm_rate_clean": 0.0,
  "clean_reading_accuracy_mean": 1.0,
- "error_detection_recall": 0.926,
+ "error_detection_recall": 0.978,
  "error_detection_precision": 1.0,
+ "recall_counting_unclear": 0.978,
+ "unclear_rate_clean": 0.0079,
+ "voices": "Microsoft David and Zira (en-US); no British SAPI voice is installed on the eval machine",
  "rows": [
   {
    "passage": "b-morning",
@@ -49,7 +52,7 @@
    "level": "upper",
    "clean_accuracy": 1.0,
    "clean_false_alarms": 0,
-   "clean_overall": 98,
+   "clean_overall": 97,
    "planted": [
     "cheap",
     "deepest",
@@ -84,6 +87,164 @@
    "missed": [],
    "extra_flags": [],
    "errors_overall": 83
+  },
+  {
+   "passage": "b-market",
+   "level": "beginner",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 90,
+   "planted": [
+    "buy",
+    "fish",
+    "for",
+    "lunch",
+    "small",
+    "so",
+    "some",
+    "we"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 62
+  },
+  {
+   "passage": "b-friend",
+   "level": "beginner",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 90,
+   "planted": [
+    "because",
+    "both",
+    "hair",
+    "kind",
+    "love",
+    "sports",
+    "we"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 63
+  },
+  {
+   "passage": "i-city",
+   "level": "intermediate",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 98,
+   "planted": [
+    "and",
+    "bicycle",
+    "by",
+    "most",
+    "noisy",
+    "people",
+    "quiet",
+    "travelled"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 75
+  },
+  {
+   "passage": "i-trip",
+   "level": "intermediate",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 94,
+   "planted": [
+    "across",
+    "and",
+    "clouds",
+    "cool",
+    "move",
+    "narrow",
+    "the",
+    "valley",
+    "watched"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 67
+  },
+  {
+   "passage": "u-remote",
+   "level": "upper",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 100,
+   "planted": [
+    "common",
+    "commute",
+    "has",
+    "nobody",
+    "separate",
+    "since",
+    "to"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 82
+  },
+  {
+   "passage": "u-language",
+   "level": "upper",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 100,
+   "planted": [
+    "a",
+    "advantages",
+    "day",
+    "even",
+    "fifteen",
+    "for",
+    "lack",
+    "minutes"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 79
+  },
+  {
+   "passage": "a-attention",
+   "level": "advanced",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 100,
+   "planted": [
+    "capacity",
+    "concentration",
+    "for",
+    "our",
+    "profound",
+    "scarce",
+    "sustained",
+    "undermining",
+    "while"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 79
+  },
+  {
+   "passage": "a-cities",
+   "level": "advanced",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 98,
+   "planted": [
+    "and",
+    "groups",
+    "isolate",
+    "linger",
+    "shaded",
+    "vulnerable"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 86
   }
  ]
 }

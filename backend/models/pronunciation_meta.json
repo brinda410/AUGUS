@@ -22,9 +22,9 @@
  ],
  "target": "accuracy",
  "test": {
-  "pearson_r": 0.557,
-  "spearman_rho": 0.48,
-  "mae": 0.965,
-  "within_1_point": 0.63
+  "pearson_r": 0.563,
+  "spearman_rho": 0.503,
+  "mae": 0.949,
+  "within_1_point": 0.626
  }
 }

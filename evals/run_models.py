@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -170,6 +171,14 @@ READING_CASES = {
     "i-phone": {"swap": [("bright", "white"), ("brain", "train")], "skip": "and scroll through social media"},
     "u-plastic": {"swap": [("cheap", "sheep"), ("rivers", "livers")], "skip": "in the deepest parts of the ocean,"},
     "a-memory": {"swap": [("video", "radio"), ("subtle", "simple")], "skip": "emotions and information acquired later."},
+    "b-market": {"swap": [("fish", "dish"), ("small", "tall")], "skip": "so we buy some for lunch."},
+    "b-friend": {"swap": [("hair", "chair"), ("kind", "kid")], "skip": "because we both love sports."},
+    "i-city": {"swap": [("quiet", "quite"), ("noisy", "nosy")], "skip": "and most people travelled by bicycle."},
+    "i-trip": {"swap": [("narrow", "marrow"), ("cool", "cold")], "skip": "and watched the clouds move across the valley."},
+    "u-remote": {"swap": [("common", "comment"), ("separate", "desperate")], "skip": "since nobody has to commute."},
+    "u-language": {"swap": [("advantages", "advances"), ("lack", "like")], "skip": "even for fifteen minutes a day,"},
+    "a-attention": {"swap": [("scarce", "scared"), ("profound", "pronounced")], "skip": "while undermining our capacity for sustained concentration."},
+    "a-cities": {"swap": [("shaded", "shared"), ("linger", "longer")], "skip": "and isolate vulnerable groups."},
 }
 
 
@@ -180,22 +189,23 @@ def eval_reading() -> dict:
     from app.speech.transcriber import transcriber
 
     rows = []
-    clean_words = clean_flagged = 0
-    planted = detected = flagged_total = flagged_true = 0
+    clean_words = clean_flagged = clean_unclear = 0
+    planted = detected = flagged_total = flagged_true = detected_or_unclear = 0
     for i, (pid, case) in enumerate(READING_CASES.items()):
         p = PASSAGES[pid]
         # 1) the exact text: every flagged word is a false alarm
-        path = _synthesise_one(f"read_clean_{i}", "Zira" if i % 2 else "David", p.text)
+        path = _synthesise_one(f"read_{pid}_clean", "Zira" if i % 2 else "David", p.text)
         clean = score_reading(p, transcriber.transcribe_array(load_audio(path)).words)
         false_alarms = clean["counts"]["misread"] + clean["counts"]["skipped"]
         clean_words += clean["counts"]["words"]
         clean_flagged += false_alarms
+        clean_unclear += clean["counts"]["unclear"]
         # 2) with planted mistakes
         text = p.text
         for old, new in case["swap"]:
             text = text.replace(f" {old}", f" {new}", 1)
         text = text.replace(case["skip"], "", 1).replace("  ", " ")
-        path = _synthesise_one(f"read_errors_{i}", "David" if i % 2 else "Zira", text)
+        path = _synthesise_one(f"read_{pid}_errors", "David" if i % 2 else "Zira", text)
         r = score_reading(p, transcriber.transcribe_array(load_audio(path)).words)
         expected = {old for old, _ in case["swap"]} | {w.strip(",.") for w in case["skip"].split()}
         flagged = {m["word"].lower() for m in r["misread"]} | {w.lower() for w in r["skipped"]}
@@ -203,6 +213,7 @@ def eval_reading() -> dict:
         detected += len(expected & flagged)
         flagged_total += len(flagged)
         flagged_true += len(expected & flagged)
+        detected_or_unclear += len(expected & (flagged | {w.lower() for w in r["unclear"]}))
         rows.append({
             "passage": pid, "level": p.level,
             "clean_accuracy": clean["accuracy"], "clean_false_alarms": false_alarms, "clean_overall": clean["overall"],
@@ -217,13 +228,16 @@ def eval_reading() -> dict:
         "clean_reading_accuracy_mean": round(sum(r["clean_accuracy"] for r in rows) / len(rows), 3),
         "error_detection_recall": round(detected / planted, 3),
         "error_detection_precision": round(flagged_true / max(flagged_total, 1), 3),
+        "recall_counting_unclear": round(detected_or_unclear / planted, 3),
+        "unclear_rate_clean": round(clean_unclear / clean_words, 4),
+        "voices": "Microsoft David and Zira (en-US); no British SAPI voice is installed on the eval machine",
         "rows": rows,
     }
 
 
 def _synthesise_one(name: str, voice: str, text: str) -> Path:
     CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / f"{name}.wav"
+    path = CACHE / f"{name}_{zlib.crc32(text.encode()):08x}.wav"  # new audio whenever the text changes
     if not path.exists():
         script = (
             "Add-Type -AssemblyName System.Speech;"

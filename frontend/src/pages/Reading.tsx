@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, ProgressBar } from 'react-bootstrap'
+import { Alert, Button, Form, ProgressBar } from 'react-bootstrap'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ErrorState, Loading, PageTitle, useToast } from '../components/ui'
 import { api } from '../lib/api'
@@ -18,16 +18,121 @@ const LEVEL_TONE: Record<ReadingLevelKey, string> = {
 
 /* ------------------------------------------------------------------ passage list */
 
-function PassageCard({ p, recommended }: { p: Passage; recommended: boolean }) {
+const IDEAS = [
+  'a poem about the monsoon',
+  'a funny story about a lost cat',
+  'a job interview conversation',
+  'a news report on electric cars',
+  'a wedding toast for my best friend',
+  'a letter to my grandmother',
+  'a short story set in London',
+  'an article about sleep and memory',
+]
+
+function WritePassage({ suggested, writer }: { suggested: ReadingLevelKey; writer: PassageList['writer'] }) {
+  const [request, setRequest] = useState('')
+  const [level, setLevel] = useState<string>('')
+  const [useWords, setUseWords] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
+  const toast = useToast()
+
+  async function write(text: string) {
+    if (text.trim().length < 2) return
+    setBusy(true)
+    try {
+      const p = await api.writePassage(text.trim(), level || undefined, useWords)
+      navigate(`/reading/${p.id}`)
+    } catch (e) {
+      toast((e as Error).message, 'danger')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="write-panel mb-4">
+      <div className="d-flex align-items-center gap-2 mb-2">
+        <i className="bi bi-stars fs-5" aria-hidden="true" />
+        <h2 className="h5 mb-0">Write me something to read</h2>
+      </div>
+      <p className="small text-2 mb-2">
+        Ask for any genre or topic: a poem, a story, a conversation, a speech. AUGUS writes it in British English at your level, then scores you
+        reading it aloud word by word.
+      </p>
+      <Form
+        onSubmit={(e) => {
+          e.preventDefault()
+          write(request)
+        }}
+        className="d-flex flex-wrap gap-2 mb-2"
+      >
+        <Form.Control
+          className="flex-grow-1"
+          style={{ minWidth: 240 }}
+          value={request}
+          onChange={(e) => setRequest(e.target.value)}
+          placeholder="e.g. a poem about the sea"
+          maxLength={200}
+          aria-label="What would you like to read?"
+        />
+        <Form.Select value={level} onChange={(e) => setLevel(e.target.value)} style={{ maxWidth: 230 }} aria-label="Level">
+          <option value="">Level: auto ({suggested})</option>
+          <option value="beginner">Beginner (A2)</option>
+          <option value="intermediate">Intermediate (B1)</option>
+          <option value="upper">Upper-intermediate (B2)</option>
+          <option value="advanced">Advanced (C1)</option>
+        </Form.Select>
+        <Button type="submit" variant="dark" disabled={busy || request.trim().length < 2}>
+          {busy ? <><span className="spinner-border spinner-border-sm me-1" />Writing…</> : 'Write it'}
+        </Button>
+      </Form>
+      <Form.Check
+        type="switch"
+        id="use-words"
+        className="small mb-2"
+        label="Include my daily words, so I practise them in context"
+        checked={useWords}
+        onChange={(e) => setUseWords(e.target.checked)}
+      />
+      <div className="d-flex flex-wrap gap-1">
+        {IDEAS.map((i) => (
+          <button key={i} className="chip chip-soft border-0" disabled={busy} onClick={() => write(i)}>{i}</button>
+        ))}
+      </div>
+      {writer === 'library' && (
+        <div className="small text-3 mt-2">
+          <i className="bi bi-info-circle me-1" aria-hidden="true" />
+          No Gemini key is set, so you get the closest piece from the AUGUS library. Add a free key (GEMINI_API_KEY in backend/.env) to get a
+          brand-new piece on any topic.
+        </div>
+      )}
+    </section>
+  )
+}
+
+function PassageCard({ p, recommended, onDelete }: { p: Passage; recommended: boolean; onDelete?: () => void }) {
   return (
     <Link to={`/reading/${p.id}`} className="passage-card">
       <div className="d-flex align-items-center gap-2 mb-1">
         <span className="chip" style={{ color: LEVEL_TONE[p.level] }}>{p.cefr}</span>
+        {p.kind && <span className="chip chip-soft text-capitalize">{p.kind}</span>}
         {recommended && <span className="chip chip-accent">Up next</span>}
+        {onDelete && (
+          <button
+            className="link-btn ms-1"
+            aria-label={`Delete ${p.title}`}
+            onClick={(e) => {
+              e.preventDefault()
+              onDelete()
+            }}
+          >
+            <i className="bi bi-trash" aria-hidden="true" />
+          </button>
+        )}
         <span className="ms-auto small text-3">{p.word_count} words</span>
       </div>
       <div className="fw-medium">{p.title}</div>
-      <div className="small text-2 mb-2">{p.focus}</div>
+      <div className="small text-2 mb-2">{p.custom && p.request ? `“${p.request}”` : p.focus}</div>
       {p.best != null ? (
         <div className="d-flex align-items-center gap-2">
           <ProgressBar now={p.best} className="flex-grow-1" style={{ height: 6 }} variant={p.best >= 85 ? 'success' : 'primary'} />
@@ -44,9 +149,10 @@ export function ReadingHome() {
   const [data, setData] = useState<PassageList | null>(null)
   const [history, setHistory] = useState<ReadingSummary[]>([])
   const [error, setError] = useState<string | null>(null)
+  const toast = useToast()
   const load = () => {
     setError(null)
-    Promise.all([api.passages(), api.readings(undefined, 8)])
+    Promise.all([api.passages(), api.readings(undefined, 12)])
       .then(([d, h]) => {
         setData(d)
         setHistory(h)
@@ -56,12 +162,29 @@ export function ReadingHome() {
   useEffect(load, [])
   if (error) return <ErrorState message={error} onRetry={load} />
   if (!data) return <Loading />
+  const removePassage = async (id: string) => {
+    await api.deletePassage(id).catch((e) => toast(e.message, 'danger'))
+    load()
+  }
+  const removeReading = async (id: string) => {
+    await api.deleteReading(id).catch((e) => toast(e.message, 'danger'))
+    setHistory((h) => h.filter((x) => x.id !== id))
+  }
   return (
     <div className="page">
       <PageTitle
         title="Reading aloud"
         subtitle="Read graded passages out loud. AUGUS checks every word against the text and scores accuracy, pace, phrasing, clarity and expression."
       />
+      <WritePassage suggested={data.suggested_level} writer={data.writer} />
+      {data.custom.length > 0 && (
+        <section className="mb-4">
+          <h2 className="h5 mb-2">Written for you</h2>
+          <div className="passage-grid">
+            {data.custom.map((p) => <PassageCard key={p.id} p={p} recommended={false} onDelete={() => removePassage(p.id)} />)}
+          </div>
+        </section>
+      )}
       {data.levels.map((level) => (
         <section key={level.key} className="mb-4">
           <div className="d-flex align-items-baseline gap-2 mb-2">
@@ -77,13 +200,26 @@ export function ReadingHome() {
       ))}
       {history.length > 0 && (
         <section>
-          <h2 className="h5">Recent readings</h2>
+          <div className="d-flex align-items-baseline gap-2">
+            <h2 className="h5">Recent readings</h2>
+            <Link to="/settings#storage" className="small ms-auto">Manage recordings</Link>
+          </div>
           <div className="soft-card p-2">
             {history.map((h) => (
               <Link key={h.id} to={`/reading/result/${h.id}`} className="list-row">
                 <span className="flex-grow-1 text-truncate">{h.title}</span>
                 <span className="small text-3 d-none d-sm-inline">{when(h.created_at)}</span>
                 <span className="score-pill">{h.overall}</span>
+                <button
+                  className="link-btn"
+                  aria-label={`Delete reading of ${h.title}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    removeReading(h.id)
+                  }}
+                >
+                  <i className="bi bi-trash" aria-hidden="true" />
+                </button>
               </Link>
             ))}
           </div>
@@ -109,7 +245,7 @@ export function ReadPassage() {
   useEffect(() => {
     api.passages()
       .then((d) => {
-        const p = d.passages.find((x) => x.id === id)
+        const p = [...d.passages, ...d.custom].find((x) => x.id === id)
         if (p) setPassage(p)
         else setError('Passage not found.')
       })
@@ -173,7 +309,7 @@ export function ReadPassage() {
         All passages
       </Link>
       <PageTitle title={passage.title} subtitle={`${passage.level_label} · CEFR ${passage.cefr} · ${passage.focus}`} />
-      <div className={`reading-text ${recording ? 'live' : ''}`}>{passage.text}</div>
+      <div className={`reading-text ${recording ? 'live' : ''} ${passage.kind === 'poem' || passage.kind === 'dialogue' ? 'lines' : ''}`}>{passage.text}</div>
       <div className="d-flex flex-wrap align-items-center gap-3 mt-3">
         <button
           className={`orb orb-sm ${recording ? '' : 'idle'}`}

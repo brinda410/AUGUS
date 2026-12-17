@@ -1,8 +1,8 @@
 """Graded read-aloud passages, written for AUGUS.
 
 Four levels, from beginner (CEFR A2) to advanced (C1). Each passage has a focus: the sound,
-rhythm or reading skill it trains. Numbers are written as words and spellings are American,
-matching what the speech recogniser writes, so scoring compares like with like.
+rhythm or reading skill it trains. Numbers are written as words. Spelling and vocabulary are British; the scorer maps British and
+American spellings to one form, so it does not matter which spelling the recogniser writes.
 """
 
 from dataclasses import asdict, dataclass
@@ -40,8 +40,8 @@ PASSAGES: dict[str, Passage] = {p.id: p for p in [
             "He is funny and kind."),
     # ------------------------------------------------------------ intermediate (B1)
     Passage("i-city", "intermediate", "A changing city", "Past tense -ed endings",
-            "When my grandparents moved to the city, it looked very different. The streets were quiet and most people traveled by bicycle. "
-            "Over the years, the population increased quickly. Companies opened new offices, and builders replaced the old houses with tall apartment blocks. "
+            "When my grandparents moved to the city, it looked very different. The streets were quiet and most people travelled by bicycle. "
+            "Over the years, the population increased quickly. Companies opened new offices, and builders replaced the old houses with tall blocks of flats. "
             "Today the city is crowded and noisy, but it offers many more opportunities than it did in the past."),
     Passage("i-phone", "intermediate", "Phones and sleep", "Sentence stress on key words",
             "Many students use their phones late at night. They check messages, watch videos and scroll through social media. "
@@ -70,14 +70,14 @@ PASSAGES: dict[str, Passage] = {p.id: p for p in [
     # ------------------------------------------------------------ advanced (C1)
     Passage("a-attention", "advanced", "The attention economy", "Rhythm in long, complex sentences",
             "In an economy where information is abundant, attention has become the scarce resource. "
-            "Digital platforms compete relentlessly for it, refining their designs to maximize the time that users spend scrolling. "
+            "Digital platforms compete relentlessly for it, refining their designs to maximise the time that users spend scrolling. "
             "Critics contend that this business model rewards outrage and sensationalism, while undermining our capacity for sustained concentration. "
             "Defenders counter that people remain free to choose what they consume. "
             "The truth, inevitably, lies somewhere in between, but the debate raises profound questions about autonomy and responsibility."),
     Passage("a-cities", "advanced", "Designing livable cities", "Academic vocabulary and weak forms",
-            "Urban planners increasingly recognize that the quality of public space shapes the health and happiness of entire communities. "
+            "Urban planners increasingly recognise that the quality of public space shapes the health and happiness of entire communities. "
             "Wide pavements, shaded parks and reliable public transport encourage residents to walk, to linger and to interact with one another. "
-            "Conversely, cities designed primarily around private cars tend to fragment neighborhoods and isolate vulnerable groups. "
+            "Conversely, cities designed primarily around private cars tend to fragment neighbourhoods and isolate vulnerable groups. "
             "Reversing such patterns requires not only investment, but also a willingness to challenge assumptions that have dominated planning for decades."),
     Passage("a-memory", "advanced", "How memory works", "Intonation in lists and qualifying clauses",
             "Contrary to popular belief, memory does not function like a video recording. "

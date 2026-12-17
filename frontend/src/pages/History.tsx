@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EmptyState, ErrorState, Loading, PageTitle } from '../components/ui'
+import { Button, Form } from 'react-bootstrap'
+import { ConfirmModal, EmptyState, ErrorState, Loading, PageTitle, useToast } from '../components/ui'
 import { api } from '../lib/api'
 import { band, clock, PART_LABEL } from '../lib/format'
 import type { AttemptSummary } from '../lib/types'
@@ -18,6 +19,11 @@ function dayLabel(iso: string) {
 export default function History() {
   const [items, setItems] = useState<AttemptSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const toast = useToast()
 
   const load = useCallback(() => {
     setError(null)
@@ -37,6 +43,30 @@ export default function History() {
     )
   }
 
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  async function removeSelected() {
+    setBusy(true)
+    try {
+      await api.deleteRecordings({ kind: 'speaking', mode: 'everything', ids: [...selected] })
+      setItems((list) => list?.filter((a) => !selected.has(a.id)) ?? null)
+      toast(`Deleted ${selected.size} answer${selected.size === 1 ? '' : 's'}`)
+      setSelected(new Set())
+      setSelecting(false)
+      setConfirm(false)
+    } catch (e) {
+      toast((e as Error).message, 'danger')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const groups = new Map<string, AttemptSummary[]>()
   for (const a of items) {
     const key = dayLabel(a.created_at)
@@ -45,13 +75,43 @@ export default function History() {
 
   return (
     <div className="page">
-      <PageTitle title="History" subtitle={`${items.length} answers`} />
+      <div className="d-flex align-items-start gap-2 flex-wrap">
+        <PageTitle title="History" subtitle={`${items.length} answers`} />
+        <div className="ms-auto d-flex gap-2 align-items-center history-actions">
+          {selecting ? (
+            <>
+              <Button size="sm" variant="outline-secondary" className="rounded-pill" onClick={() => setSelected(new Set(items.map((a) => a.id)))}>Select all</Button>
+              <Button size="sm" variant="danger" className="rounded-pill" disabled={!selected.size} onClick={() => setConfirm(true)}>
+                <i className="bi bi-trash me-1" aria-hidden="true" />Delete {selected.size || ''}
+              </Button>
+              <Button size="sm" variant="link" onClick={() => { setSelecting(false); setSelected(new Set()) }}>Cancel</Button>
+            </>
+          ) : (
+            <>
+              <Link to="/settings#storage" className="small">Storage</Link>
+              <Button size="sm" variant="outline-dark" className="rounded-pill" onClick={() => setSelecting(true)}>
+                <i className="bi bi-check2-square me-1" aria-hidden="true" />Select
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
       {[...groups.entries()].map(([day, list]) => (
         <section key={day} className="mb-4">
           <h2 className="h6 text-2 fw-medium mb-2">{day}</h2>
           <div className="panel py-1">
             {list.map((a) => (
-              <Link key={a.id} to={`/report/${a.id}`} className="list-row">
+              <Link
+                key={a.id}
+                to={`/report/${a.id}`}
+                className={`list-row ${selected.has(a.id) ? 'selected' : ''}`}
+                onClick={(e) => {
+                  if (!selecting) return
+                  e.preventDefault()
+                  toggle(a.id)
+                }}
+              >
+                {selecting && <Form.Check readOnly checked={selected.has(a.id)} aria-label="Select answer" className="m-0" />}
                 <span className="chip">{PART_LABEL[a.part].split(' · ')[0]}</span>
                 <span className="flex-grow-1 text-truncate">{a.question_text}</span>
                 <span className="small text-2 d-none d-md-inline tabular">{clock(a.duration_s)}</span>
@@ -62,6 +122,15 @@ export default function History() {
           </div>
         </section>
       ))}
+      <ConfirmModal
+        show={confirm}
+        title={`Delete ${selected.size} answer${selected.size === 1 ? '' : 's'}?`}
+        body="The recordings, transcripts and reports are deleted for good. This can’t be undone."
+        confirmLabel="Delete"
+        busy={busy}
+        onConfirm={removeSelected}
+        onHide={() => setConfirm(false)}
+      />
     </div>
   )
 }

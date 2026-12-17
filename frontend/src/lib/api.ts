@@ -1,6 +1,6 @@
 import type {
   Attempt, AttemptSummary, CoachPlan, DictionaryEntry, Health, MockView, PassageList, Progress, Question, ReadingAttempt, ReadingSummary,
-  LearningPath, RetryResult, ReviewDue, SentenceCheck, SessionReport, User, WordEntry, WordStats, WordsToday,
+  DeleteRecordings, LearningPath, Passage, RetryResult, ReviewDue, SentenceCheck, SessionReport, StorageUsage, User, WordEntry, WordStats, WordsToday,
 } from './types'
 
 export class ApiError extends Error {
@@ -113,6 +113,9 @@ export const api = {
     request<ReadingSummary[]>(`/reading/attempts?limit=${limit}${passageId ? `&passage_id=${encodeURIComponent(passageId)}` : ''}`),
   reading: (id: string) => request<ReadingAttempt>(`/reading/attempts/${encodeURIComponent(id)}`),
   readingAudioUrl: (id: string) => `/api/reading/attempts/${encodeURIComponent(id)}/audio`,
+  writePassage: (prompt: string, level?: string, useMyWords = true) =>
+    request<Passage>('/reading/generate', json('POST', { request: prompt, level: level || null, use_my_words: useMyWords })),
+  deletePassage: (id: string) => request<void>(`/reading/passages/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   deleteReading: (id: string) => request<void>(`/reading/attempts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // Daily words
@@ -122,6 +125,11 @@ export const api = {
     request<{ check: SentenceCheck; word: WordEntry; stats: WordStats }>(`/words/${encodeURIComponent(word)}/practice`, json('POST', { sentence })),
   learntWords: () => request<WordEntry[]>('/words/learnt'),
   lookup: (q: string) => request<DictionaryEntry>(`/words/lookup?q=${encodeURIComponent(q)}`),
+  addWord: (word: string) => request<WordEntry>(`/words/${encodeURIComponent(word)}/add`, { method: 'POST' }),
+
+  // Recordings storage
+  storage: () => request<StorageUsage>('/recordings/usage'),
+  deleteRecordings: (body: DeleteRecordings) => request<{ speaking: number; reading: number; bytes_freed: number }>('/recordings/delete', json('POST', body)),
 
   learningPath: () => request<LearningPath>('/path'),
 
