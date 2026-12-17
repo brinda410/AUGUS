@@ -272,12 +272,23 @@ export interface Passage {
   word_count: number
   best?: number | null
   attempts?: number
+  custom?: boolean
+  kind?: PassageKind
+  request?: string
+  source?: 'gemini' | 'library'
+  created_at?: string
 }
+
+export type PassageKind = 'poem' | 'story' | 'dialogue' | 'article' | 'speech' | 'letter'
+
 
 export interface PassageList {
   levels: ReadingLevel[]
   passages: Passage[]
+  custom: Passage[]
   recommended: string
+  suggested_level: ReadingLevelKey
+  writer: 'gemini' | 'library'
 }
 
 export type ReadWordStatus = 'correct' | 'unclear' | 'misread' | 'skipped'
@@ -329,7 +340,9 @@ export interface WordEntry {
   word: string
   pos: string
   level: string
-  topic: string
+  topic?: string
+  ipa_uk?: string
+  source?: string
   definition: string
   collocations: string[]
   examples: string[]
@@ -346,6 +359,7 @@ export interface WordStats {
   streak_days: number
   bank_size: number
   by_level: Record<string, number>
+  level: string
   last_7_days: { date: string; learnt: number }[]
 }
 
@@ -354,6 +368,7 @@ export interface WordsToday {
   words: WordEntry[]
   stats: WordStats
   more_available: boolean
+  writer: 'gemini' | 'dictionary'
 }
 
 export interface SentenceCheck {
@@ -367,6 +382,11 @@ export interface DictionaryEntry {
   source: 'augus' | 'dictionaryapi.dev'
   word: string
   phonetic?: string | null
+  ipa_uk?: string | null
+  has_uk_audio?: boolean
+  audio_uk?: string | null
+  on_my_list?: boolean
+  status?: 'new' | 'learnt' | null
   pos?: string
   level?: string
   definition?: string
@@ -406,4 +426,26 @@ export interface LearningPath {
   current_stage: string
   stages: PathStage[]
   next: PathGoal[]
+}
+
+// ------------------------------------------------------------------ recordings storage
+
+export interface StorageKind {
+  count: number
+  with_audio: number
+  bytes: number
+  oldest: string | null
+}
+
+export interface StorageUsage {
+  speaking: StorageKind
+  reading: StorageKind
+  total_bytes: number
+}
+
+export interface DeleteRecordings {
+  kind?: 'speaking' | 'reading' | 'all'
+  mode?: 'audio' | 'everything'
+  older_than_days?: number | null
+  ids?: string[]
 }

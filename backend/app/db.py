@@ -171,6 +171,35 @@ class VocabEntry(SQLModel, table=True):
     learnt_at: datetime | None = None
 
 
+
+class CustomPassage(SQLModel, table=True):
+    """A reading passage written on request ("a poem about the sea") for one learner."""
+
+    id: str = Field(default_factory=lambda: "g-" + uuid4().hex[:12], primary_key=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=_now, index=True)
+    request: str
+    kind: str  # poem, story, dialogue, article, speech, letter, description
+    level: str
+    title: str
+    focus: str
+    text: str
+    source: str  # "gemini" or "library"
+
+
+class WordEntry(SQLModel, table=True):
+    """A daily word beyond the built-in bank: written by Gemini or taken from the dictionary. Shared by all learners."""
+
+    word: str = Field(primary_key=True)
+    created_at: datetime = Field(default_factory=_now)
+    level: str
+    pos: str = ""
+    definition: str
+    collocations: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    examples: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    ipa_uk: str = ""
+    source: str = "gemini"
+
 _engine = None
 
 

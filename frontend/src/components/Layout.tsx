@@ -13,6 +13,7 @@ const NAV = [
   { to: '/practice', label: 'Speaking', icon: 'bi-mic' },
   { to: '/reading', label: 'Reading aloud', icon: 'bi-book' },
   { to: '/words', label: 'Daily words', icon: 'bi-journal-text' },
+  { to: '/dictionary', label: 'Dictionary', icon: 'bi-book' },
   { to: '/mock-test', label: 'Mock test', icon: 'bi-stopwatch' },
   { to: '/review', label: 'Review', icon: 'bi-collection' },
   { to: '/progress', label: 'Progress', icon: 'bi-graph-up-arrow' },

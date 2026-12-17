@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Form } from 'react-bootstrap'
 import { AccountSettings } from '../components/AccountSettings'
+import { StorageSettings } from '../components/StorageSettings'
 import { ConfirmModal, PageTitle, useToast } from '../components/ui'
 import { api } from '../lib/api'
 import { usePrefs } from '../lib/settings'
@@ -85,10 +86,10 @@ export default function Settings() {
             <div className="col-md-7">
               <Form.Label className="small text-2">Voice</Form.Label>
               <Form.Select value={prefs.voiceURI} onChange={(e) => update({ voiceURI: e.target.value })}>
-                <option value="">Automatic (British English if available)</option>
+                <option value="">Automatic (British English)</option>
                 {voices.map((v) => (
                   <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name} ({v.lang})
+                    {v.name} ({v.lang}){v.lang.toLowerCase().replace('_', '-') === 'en-gb' ? ' · British' : ''}
                   </option>
                 ))}
               </Form.Select>
@@ -137,6 +138,8 @@ export default function Settings() {
           </>
         )}
       </section>
+
+      <StorageSettings />
 
       <section className="panel mb-4">
         <div className="panel-title">Your data</div>

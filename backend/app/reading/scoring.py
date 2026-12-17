@@ -1,6 +1,7 @@
 """Score a read-aloud recording against its passage.
 
-1. Normalise both texts the same way (case, punctuation, digits to words, British to American spelling).
+1. Normalise both texts the same way (case, punctuation, digits to words, one spelling for British and
+   American variants), so British passages score the same whichever spelling the recogniser writes.
 2. Align the recogniser's words to the passage with a weighted edit distance. Every passage word
    ends up correct, misread (the recogniser heard a different word) or skipped. Extra words
    are split into fillers, repetitions (self-corrections) and other insertions.
@@ -26,8 +27,29 @@ SPELLING = {
     "neighbourhood": "neighborhood", "neighbourhoods": "neighborhoods", "recognise": "recognize", "recognises": "recognizes",
     "maximise": "maximize", "organise": "organize", "realise": "realize", "centre": "center", "centres": "centers",
     "programme": "program", "practise": "practice", "behaviour": "behavior", "theatre": "theater", "grey": "gray",
-    "okay": "ok", "mum": "mom",
+    "okay": "ok", "mum": "mom", "programmes": "programs", "jewellery": "jewelry", "tyre": "tire", "tyres": "tires",
+    "cheque": "check", "aluminium": "aluminum", "storey": "story", "sceptical": "skeptical", "mould": "mold", "plough": "plow",
+    "learnt": "learned", "spelt": "spelled", "dreamt": "dreamed", "burnt": "burned", "enrol": "enroll", "fulfil": "fulfill",
+    "skilful": "skillful", "defence": "defense", "offence": "offense", "licence": "license", "pretence": "pretense",
+    "catalogue": "catalog", "dialogue": "dialog", "dialogues": "dialogs", "analogue": "analog", "manoeuvre": "maneuver",
 }
+_RE_WORDS = {"centre", "theatre", "metre", "litre", "fibre", "kilometre", "centimetre", "millimetre", "spectre", "sombre", "calibre", "lustre"}
+_DOUBLE_L = re.compile(r"^(travel|cancel|label|model|fuel|level|signal|counsel|marvel|quarrel|channel|tunnel|equal|dial|total|pedal)l(ed|ing|er|ers)$")
+
+
+def canonical(t: str) -> str:
+    """One spelling for British and American variants of a word."""
+    if t in SPELLING:
+        return SPELLING[t]
+    if (t.rstrip("s") in _RE_WORDS):
+        return t.rstrip("s")[:-2] + "er" + ("s" if t.endswith("s") else "")
+    if m := _DOUBLE_L.match(t):
+        return m.group(1) + m.group(2)
+    if len(t) >= 6:
+        t = re.sub(r"our(s|ed|ing|ite|ites|able|hood|hoods|less)?$", r"or\1", t)
+        t = re.sub(r"(\w{3})is(e|es|ed|ing|ation|ations)$", r"\1iz\2", t)
+        t = re.sub(r"ys(e|es|ed|ing)$", r"yz\1", t)
+    return t
 
 CLEAR_PROBABILITY = 0.6
 PHRASE_PAUSE_S = 0.15  # a pause long enough to mark a phrase boundary
@@ -49,7 +71,7 @@ def normalise(text: str) -> list[str]:
             out += _number_words(int(raw))
             continue
         for t in tokens(raw):
-            out.append(SPELLING.get(t, t))
+            out.append(canonical(t))
     return out
 
 

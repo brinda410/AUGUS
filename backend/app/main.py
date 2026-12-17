@@ -34,6 +34,7 @@ from .db import (
     Attempt,
     AuditEvent,
     AuthSession,
+    CustomPassage,
     PracticeSession,
     ReadingAttempt,
     Retry,
@@ -49,6 +50,7 @@ from .learner import coach, review, skills
 from .pipeline import analyse
 from .questions import QUESTIONS, Question, as_dict
 from .routers import reading as reading_routes
+from .routers import recordings as recordings_routes
 from .routers import words as words_routes
 from .security import (
     CurrentUser,
@@ -125,6 +127,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="AUGUS API", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
 app.include_router(reading_routes.router)
 app.include_router(words_routes.router)
+app.include_router(recordings_routes.router)
 
 if settings.environment != "production":
     app.add_middleware(
@@ -137,7 +140,7 @@ if settings.environment != "production":
 
 _APP_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-    "font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; "
+    "font-src 'self' data:; media-src 'self' blob: https://api.dictionaryapi.dev; connect-src 'self'; frame-ancestors 'none'; "
     "base-uri 'self'; form-action 'self'; object-src 'none'"
 )
 
@@ -285,6 +288,7 @@ def _delete_user_data(db: Session, user_id: str, delete_account: bool = False) -
             (settings.audio_dir / r.audio_file).unlink(missing_ok=True)
     db.exec(delete(ReadingAttempt).where(ReadingAttempt.user_id == user_id))
     db.exec(delete(VocabEntry).where(VocabEntry.user_id == user_id))
+    db.exec(delete(CustomPassage).where(CustomPassage.user_id == user_id))
     if delete_account:
         db.exec(delete(AuthSession).where(AuthSession.user_id == user_id))
         user = db.get(User, user_id)

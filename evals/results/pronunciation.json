@@ -2,15 +2,15 @@
  "model_version": "lgbm-so762-20261217",
  "target": "speechocean762 utterance accuracy (0-10, five experts)",
  "split": "official speaker-disjoint train/test split, every 4th utterance",
- "n_train": 625,
+ "n_train": 2500,
  "n_test": 625,
  "speakers_train": 125,
  "speakers_test": 125,
- "cv_pearson_lightgbm": 0.632,
+ "cv_pearson_lightgbm": 0.645,
  "params": {
   "num_leaves": 7,
   "learning_rate": 0.03,
-  "min_child_samples": 25
+  "min_child_samples": 10
  },
  "test": {
   "rule_baseline_confidence": {
@@ -20,37 +20,37 @@
    "within_1_point": 0.408
   },
   "ridge_regression": {
-   "pearson_r": 0.529,
-   "spearman_rho": 0.461,
-   "mae": 0.994,
-   "within_1_point": 0.6
+   "pearson_r": 0.538,
+   "spearman_rho": 0.483,
+   "mae": 0.975,
+   "within_1_point": 0.594
   },
   "lightgbm": {
-   "pearson_r": 0.557,
-   "spearman_rho": 0.48,
-   "mae": 0.965,
-   "within_1_point": 0.63
+   "pearson_r": 0.563,
+   "spearman_rho": 0.503,
+   "mae": 0.949,
+   "within_1_point": 0.626
   }
  },
  "feature_importance_gain": {
-  "share_below_90": 2829.8,
-  "n_words": 2346.4,
-  "word_dur_mean": 1839.7,
-  "share_below_70": 1343.3,
-  "conf_median": 785.8,
-  "conf_min": 725.8,
-  "share_below_50": 665.9,
-  "artic_rate_wps": 648.9,
-  "pause_share": 569.0,
-  "conf_std": 433.2,
-  "voiced_share": 359.2,
-  "word_dur_std": 287.4,
-  "conf_mean": 278.8,
-  "conf_p25": 246.5,
-  "conf_p10": 155.5,
-  "intensity_variation_db": 117.8,
-  "pitch_range_st": 105.1,
-  "pitch_variation_st": 102.8
+  "share_below_90": 13298.7,
+  "n_words": 9227.4,
+  "word_dur_mean": 8075.4,
+  "share_below_70": 5299.5,
+  "artic_rate_wps": 2844.5,
+  "conf_median": 2743.8,
+  "conf_mean": 2293.8,
+  "pause_share": 1964.0,
+  "voiced_share": 1323.0,
+  "conf_min": 1276.5,
+  "share_below_50": 1103.4,
+  "word_dur_std": 928.5,
+  "conf_p25": 853.0,
+  "intensity_variation_db": 663.2,
+  "pitch_range_st": 659.0,
+  "conf_p10": 596.6,
+  "conf_std": 524.9,
+  "pitch_variation_st": 216.4
  },
  "feature_correlations_test": {
   "fluency": {
@@ -66,5 +66,5 @@
    "conf_mean": 0.038
   }
  },
- "trained_at": "2026-12-17T09:54:07+00:00"
+ "trained_at": "2026-12-17T10:54:32+00:00"
 }

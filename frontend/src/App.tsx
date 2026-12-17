@@ -17,6 +17,7 @@ const ReadingHome = lazy(() => import('./pages/Reading').then((m) => ({ default:
 const ReadPassage = lazy(() => import('./pages/Reading').then((m) => ({ default: m.ReadPassage })))
 const ReadingResult = lazy(() => import('./pages/Reading').then((m) => ({ default: m.ReadingResult })))
 const Words = lazy(() => import('./pages/Words'))
+const Dictionary = lazy(() => import('./pages/Dictionary'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Report = lazy(() => import('./pages/Report'))
 const Review = lazy(() => import('./pages/Review'))
@@ -32,6 +33,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/path/, 'My path'],
   [/^\/reading/, 'Reading aloud'],
   [/^\/words/, 'Daily words'],
+  [/^\/dictionary/, 'Dictionary'],
   [/^\/review/, 'Review'],
   [/^\/practice/, 'Practice'],
   [/^\/mock-test/, 'Mock test'],
@@ -73,6 +75,7 @@ export default function App() {
           <Route path="reading/:id" element={<ReadPassage />} />
           <Route path="reading/result/:id" element={<ReadingResult />} />
           <Route path="words" element={<Words />} />
+          <Route path="dictionary" element={<Dictionary />} />
           <Route path="review" element={<Review />} />
           <Route path="practice" element={<Practice />} />
           <Route path="practice/:part" element={<Practice />} />

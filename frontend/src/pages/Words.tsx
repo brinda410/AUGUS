@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Button, Form, ProgressBar } from 'react-bootstrap'
+import { useNavigate } from 'react-router-dom'
 import { ErrorState, Loading, PageTitle, useToast } from '../components/ui'
 import { api } from '../lib/api'
 import { speak, ttsSupported } from '../lib/tts'
-import type { DictionaryEntry, SentenceCheck, WordEntry, WordsToday } from '../lib/types'
+import type { SentenceCheck, WordEntry, WordsToday } from '../lib/types'
 
 function Speak({ text }: { text: string }) {
   if (!ttsSupported) return null
@@ -41,6 +42,7 @@ function WordCard({ entry, onLearnt }: { entry: WordEntry; onLearnt: (w: WordEnt
       <header className="d-flex align-items-center gap-2">
         <h3 className="h5 mb-0 font-display">{entry.word}</h3>
         <Speak text={entry.word} />
+        {entry.ipa_uk && <span className="ipa small">{entry.ipa_uk}</span>}
         <span className="small text-3">{entry.pos}</span>
         <span className="chip ms-auto">{entry.level}</span>
         {learnt && <i className="bi bi-check-circle-fill text-success" aria-label="Learnt" />}
@@ -82,52 +84,22 @@ function WordCard({ entry, onLearnt }: { entry: WordEntry; onLearnt: (w: WordEnt
   )
 }
 
-function Dictionary() {
+function DictionarySearch() {
   const [q, setQ] = useState('')
-  const [entry, setEntry] = useState<DictionaryEntry | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  async function search(e: React.FormEvent) {
-    e.preventDefault()
-    if (!q.trim()) return
-    setBusy(true)
-    setError(null)
-    try {
-      setEntry(await api.lookup(q.trim()))
-    } catch (err) {
-      setEntry(null)
-      setError((err as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const navigate = useNavigate()
   return (
     <section className="soft-card mb-4">
-      <h2 className="h6"><i className="bi bi-search me-2" aria-hidden="true" />Dictionary</h2>
-      <Form onSubmit={search} className="d-flex gap-2">
+      <h2 className="h6"><i className="bi bi-book me-2" aria-hidden="true" />Dictionary with British pronunciation</h2>
+      <Form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (q.trim()) navigate(`/dictionary?q=${encodeURIComponent(q.trim())}`)
+        }}
+        className="d-flex gap-2"
+      >
         <Form.Control value={q} onChange={(e) => setQ(e.target.value)} placeholder="Look up any English word" maxLength={40} aria-label="Word to look up" />
-        <Button type="submit" variant="dark" disabled={busy}>Look up</Button>
+        <Button type="submit" variant="dark">Look up</Button>
       </Form>
-      {error && <div className="small text-danger mt-2">{error}</div>}
-      {entry && (
-        <div className="mt-3">
-          <div className="d-flex align-items-center gap-2">
-            <strong className="h5 mb-0 font-display">{entry.word}</strong>
-            <Speak text={entry.word} />
-            {entry.phonetic && <span className="text-3">{entry.phonetic}</span>}
-          </div>
-          {entry.definition && <p className="mb-1">{entry.definition}</p>}
-          {entry.examples?.map((ex) => <div key={ex} className="small text-2">“{ex}”</div>)}
-          {entry.meanings?.map((m, i) => (
-            <div key={i} className="mb-1">
-              <span className="small text-3 me-2">{m.pos}</span>
-              {m.definition}
-              {m.example && <div className="small text-2">“{m.example}”</div>}
-            </div>
-          ))}
-          <div className="small text-3 mt-1">Source: {entry.source === 'augus' ? 'AUGUS word bank' : 'Free Dictionary API'}</div>
-        </div>
-      )}
     </section>
   )
 }
@@ -170,8 +142,11 @@ export default function Words() {
           <span>last 7 days</span>
         </div>
       </div>
-      <ProgressBar now={(100 * s.learnt) / s.bank_size} className="mb-1" style={{ height: 6 }} />
-      <div className="small text-3 mb-4">{s.learnt} of {s.bank_size} words in the AUGUS word bank</div>
+      <ProgressBar now={Math.min(100, (100 * s.learnt) / Math.max(s.bank_size, 1))} className="mb-1" style={{ height: 6 }} />
+      <div className="small text-3 mb-4">
+        Your word level: <strong>{s.level}</strong> (it rises as you learn and holds while words take many tries) · {s.learnt} learnt ·
+        new words arrive every day{data.writer === 'gemini' ? ', written for your level by Gemini' : ', from the AUGUS bank and the dictionary'}
+      </div>
 
       <div className="word-grid mb-3">
         {data.words.map((w) => (
@@ -198,7 +173,7 @@ export default function Words() {
         </div>
       )}
 
-      <Dictionary />
+      <DictionarySearch />
 
       {learnt.length > 0 && (
         <section>
@@ -206,7 +181,10 @@ export default function Words() {
           <div className="soft-card p-2">
             {learnt.map((w) => (
               <div key={w.word} className="list-row align-items-start">
-                <strong className="flex-shrink-0" style={{ minWidth: 140 }}>{w.word}</strong>
+                <span className="flex-shrink-0" style={{ minWidth: 160 }}>
+                  <strong>{w.word}</strong>
+                  {w.ipa_uk && <div className="ipa small">{w.ipa_uk}</div>}
+                </span>
                 <span className="small text-2 flex-grow-1">{w.sentence}</span>
                 <span className="chip">{w.level}</span>
               </div>
