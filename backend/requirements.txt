@@ -1,6 +1,6 @@
 # API
 fastapi>=0.115
-uvicorn[standard]>=0.30
+uvicorn[standard]>=0.56.0
 python-multipart>=0.0.9
 sqlmodel>=0.0.22
 pydantic-settings>=2.4
