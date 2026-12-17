@@ -10,10 +10,7 @@ MTLD_THRESHOLD = 0.72
 
 # Function words are never counted as "less common" even if rare in some corpora.
 _STOP = set(
-    "a an the and or but if so because as of to in on at by for with from about into over after before "
-    "i you he she it we they me him her us them my your his its our their this that these those is am are "
-    "was were be been being have has had do does did not no yes can could will would should may might must "
-    "very really just also too then than there here what which who whom whose when where why how".split()
+    ["a", "an", "the", "and", "or", "but", "if", "so", "because", "as", "of", "to", "in", "on", "at", "by", "for", "with", "from", "about", "into", "over", "after", "before", "i", "you", "he", "she", "it", "we", "they", "me", "him", "her", "us", "them", "my", "your", "his", "its", "our", "their", "this", "that", "these", "those", "is", "am", "are", "was", "were", "be", "been", "being", "have", "has", "had", "do", "does", "did", "not", "no", "yes", "can", "could", "will", "would", "should", "may", "might", "must", "very", "really", "just", "also", "too", "then", "than", "there", "here", "what", "which", "who", "whom", "whose", "when", "where", "why", "how"]
 )
 
 

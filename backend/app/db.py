@@ -4,8 +4,9 @@ Every learner-owned row carries `user_id`, and every query in the API filters on
 so one account can never read or delete another account's recordings or results.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Iterator
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import JSON, Column, inspect, text
@@ -15,7 +16,7 @@ from .config import get_settings
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _id() -> str:

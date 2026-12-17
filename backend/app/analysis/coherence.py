@@ -20,9 +20,9 @@ from .text import tokens
 
 log = logging.getLogger(__name__)
 
-# Thresholds selected on the development half of the relevance eval set (see evals/REPORT.md)
-RELEVANT_THRESHOLD = 0.62
-PARTLY_THRESHOLD = 0.52
+# Tuned by evals/run_models.py relevance (Youden's J on 40 on-topic / 80 off-topic pairs, AUC 0.987)
+RELEVANT_THRESHOLD = 0.58
+PARTLY_THRESHOLD = 0.50
 COVERED_THRESHOLD = 0.58
 
 MARKERS: dict[str, list[str]] = {

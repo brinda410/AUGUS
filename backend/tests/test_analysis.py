@@ -1,6 +1,12 @@
 from app.analysis.bands import MIN_WORDS, estimate_bands
 from app.analysis.clarity import clarity_metrics
-from app.analysis.feedback import Coherence, Feedback, GrammarIssue, VocabSuggestion, _filter_by_evidence
+from app.analysis.feedback import (
+    Coherence,
+    Feedback,
+    GrammarIssue,
+    VocabSuggestion,
+    _filter_by_evidence,
+)
 from app.analysis.fluency import Word, fluency_metrics
 from app.analysis.lexical import lexical_metrics, mtld
 from app.analysis.retry import compare
@@ -34,7 +40,7 @@ def test_fluency_empty_answer():
 
 def test_mtld_rewards_variety():
     repetitive = ("good good nice good nice good " * 10).split()
-    varied = "my hometown sits beside a wide river where fishermen sell their morning catch near crowded markets every weekend".split() * 2
+    varied = ["my", "hometown", "sits", "beside", "a", "wide", "river", "where", "fishermen", "sell", "their", "morning", "catch", "near", "crowded", "markets", "every", "weekend"] * 2
     assert mtld(varied) > mtld(repetitive)
     assert mtld(["short"]) == 0.0
 

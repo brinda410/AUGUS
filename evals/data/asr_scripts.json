@@ -1,0 +1,15 @@
+{
+  "description": "Spoken-style scripts with fillers and repetitions, synthesised with the Windows speech voices for the ASR eval. Fillers are written the way the recogniser should return them.",
+  "items": [
+    {"voice": "David", "text": "Um, I come from a small town in the south of India. It's, uh, quite famous for its temples and its spicy food."},
+    {"voice": "Zira", "text": "Well, I usually study in the library, because it's quiet and, um, I can concentrate much better there than at home."},
+    {"voice": "David", "text": "I think, I think technology has changed the way we learn. Uh, students can watch lectures online whenever they want."},
+    {"voice": "Zira", "text": "The person I'd like to talk about is my maths teacher. She was very patient, and, um, she explained everything in simple steps."},
+    {"voice": "David", "text": "To be honest, I don't cook very often. Um, my mother does most of the cooking, but I can make rice and, uh, simple curries."},
+    {"voice": "Zira", "text": "In my opinion, governments should build more parks. They give people a place to relax, and they also reduce pollution in cities."},
+    {"voice": "David", "text": "Last year I travelled to the mountains with my friends. Uh, the train was delayed, so we arrived very late at night."},
+    {"voice": "Zira", "text": "I prefer reading paper books, um, because screens make my eyes tired, and I like, I like turning the pages."},
+    {"voice": "David", "text": "Young people today have many more choices than their parents did. For example, they can work online for companies abroad."},
+    {"voice": "Zira", "text": "Uh, the busiest part of my day is the morning. I have to catch the bus at seven, so it's always a bit of a rush."}
+  ]
+}

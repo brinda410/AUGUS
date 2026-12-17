@@ -7,7 +7,7 @@ accounts are deleted automatically after 24 hours.
 """
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -28,7 +28,7 @@ def _load() -> list[dict]:
 
 def seed_demo_user(db: Session, user: User) -> int:
     answers = _load()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     states: dict[str, SkillState] = {}
     for i, item in enumerate(answers):
         created = now - timedelta(days=(len(answers) - i) * 13 / max(len(answers), 1), hours=i % 5)

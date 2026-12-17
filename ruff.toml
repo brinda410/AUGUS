@@ -1,0 +1,23 @@
+line-length = 140
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE", "RUF"]
+ignore = [
+  "B008",    # FastAPI declares File()/Depends() in parameter defaults by design
+  "E501",    # long lines are left to the formatter
+  "B905",    # zip(strict=) adds noise where lengths are equal by construction
+  "RUF007",
+  "E731",
+  "RUF001",  # typographic quotes in user-facing strings are intentional
+  "RUF002",
+  "RUF003",
+]
+
+[lint.per-file-ignores]
+"evals/*" = ["E402"]
+"ml/**" = ["E402"]
+"scripts/*" = ["E402"]
+
+[lint.isort]
+known-first-party = ["app"]

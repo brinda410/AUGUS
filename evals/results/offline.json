@@ -1,0 +1,157 @@
+{
+ "grammar_range": {
+  "n_sentences": 30,
+  "micro_precision": 0.935,
+  "micro_recall": 1.0,
+  "micro_f1": 0.967,
+  "by_label": {
+   "conditional": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "passive": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "present_perfect": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "relative_clause": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "subordinate_clause": {
+    "precision": 0.75,
+    "recall": 1.0
+   }
+  },
+  "errors": [
+   {
+    "text": "Unless you practise every day, you won't improve much.",
+    "gold": [
+     "conditional"
+    ],
+    "pred": [
+     "conditional",
+     "subordinate_clause"
+    ]
+   },
+   {
+    "text": "We have known each other since primary school.",
+    "gold": [
+     "present_perfect"
+    ],
+    "pred": [
+     "present_perfect",
+     "subordinate_clause"
+    ]
+   }
+  ]
+ },
+ "evidence": {
+  "n_quotes": 18,
+  "accuracy": 1.0,
+  "fabrications_blocked": "10/10",
+  "real_quotes_kept": "8/8",
+  "failures": []
+ },
+ "examiner": {
+  "n_tests": 500,
+  "compliance": 1.0,
+  "failures": {}
+ },
+ "learner": {
+  "simulated_learners": 200,
+  "observations": 3000,
+  "params": {
+   "init": 0.35,
+   "learn": 0.12,
+   "slip": 0.1,
+   "guess": 0.2
+  },
+  "bkt_auc": 0.76,
+  "bkt_accuracy": 0.774,
+  "bkt_rmse": 0.406,
+  "last_obs_auc": 0.695,
+  "last_obs_accuracy": 0.718,
+  "majority_accuracy": 0.709,
+  "majority_rmse": 0.454,
+  "bkt_beats_majority": 1.0
+ },
+ "bands": {
+  "monotonic": 1.0,
+  "ranges_contain_midpoint": true,
+  "overall_from_weakest_to_strongest": [
+   4.0,
+   8.0
+  ],
+  "series": {
+   "fluency": [
+    4.0,
+    4.5,
+    5.0,
+    5.5,
+    6.0,
+    6.0,
+    7.0,
+    7.0,
+    7.5,
+    8.0,
+    8.0
+   ],
+   "lexical": [
+    5.0,
+    5.0,
+    5.5,
+    6.0,
+    6.0,
+    6.5,
+    6.5,
+    7.0,
+    7.0,
+    7.5,
+    7.5
+   ],
+   "grammar": [
+    4.5,
+    4.5,
+    5.5,
+    5.5,
+    6.0,
+    6.0,
+    6.5,
+    6.5,
+    7.5,
+    7.5,
+    8.0
+   ],
+   "pronunciation": [
+    3.0,
+    3.5,
+    4.0,
+    4.5,
+    5.0,
+    5.5,
+    6.0,
+    6.5,
+    7.0,
+    7.5,
+    8.0
+   ],
+   "overall": [
+    4.0,
+    4.5,
+    5.0,
+    5.5,
+    6.0,
+    6.0,
+    6.5,
+    7.0,
+    7.0,
+    7.5,
+    8.0
+   ]
+  }
+ }
+}

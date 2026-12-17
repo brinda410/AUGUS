@@ -10,10 +10,11 @@ import re
 from .text import tokens
 
 _PATTERNS: dict[str, re.Pattern[str]] = {
-    "conditional": re.compile(r"\b(if|unless)\b .{2,60}?\b(would|will|could|might|can|'d|'ll)\b|\bwould have\b|\bif i were\b"),
+    "conditional": re.compile(r"\b(if|unless)\b .{2,60}?\b(would|will|could|might|can|won't|wouldn't|can't|couldn't|'d|'ll)\b|\bwould have\b|\bif i were\b"),
     "relative_clause": re.compile(r"\b(\w+) (who|which|whose|whom|where) \w+|\bthat (is|was|are|were|has|have|had) \w+"),
     "passive": re.compile(r"\b(is|are|was|were|been|being|be|get|got)\s+(\w+ly\s+)?(\w+ed|built|made|known|given|taken|seen|done|written|told|held|kept|born|brought|bought|taught|thought|found|left|chosen|spoken|grown|shown)\b"),
-    "present_perfect": re.compile(r"\b(have|has|'ve|'s)\s+(\w+ly\s+)?(been|\w+ed|done|seen|made|gone|had|taken|known|become|grown|got|gotten|met|found|left|kept|lived|visited|learned|learnt|started|changed)\b"),
+    # "would/could/should have done" is a modal perfect, not present perfect
+    "present_perfect": re.compile(r"(?<!would )(?<!could )(?<!should )(?<!might )(?<!must )\b(have|has|'ve|'s)\s+(\w+ly\s+)?(been|\w+ed|done|seen|made|gone|had|taken|known|become|grown|got|gotten|met|found|left|kept|lived|visited|learned|learnt|started|changed)\b"),
     "past_simple": re.compile(r"\b(was|were|went|did|had|saw|made|took|came|got|said|thought|felt|told|became|grew|lived|moved|visited|started|played|used to)\b"),
     "future": re.compile(r"\b(will|'ll|going to|gonna|plan to|hope to|would like to)\b"),
     "modal": re.compile(r"\b(should|could|might|must|may|ought to|have to|has to|had to)\b"),

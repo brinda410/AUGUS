@@ -24,7 +24,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libgomp1
       - run: pip install -r requirements-dev.txt
       - name: Lint (ruff)
-        run: ruff check app tests ../evals ../ml
+        run: ruff check app tests ../evals ../ml ../scripts
       - name: Tests with coverage
         run: pytest -q --cov=app --cov-report=term-missing --cov-fail-under=75
       - name: Offline evals (no model downloads)

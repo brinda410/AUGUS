@@ -4,16 +4,26 @@ import logging
 import secrets
 from collections import Counter
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, EmailStr, Field
-from sqlmodel import Session, delete, func, select
+from sqlmodel import Session, col, delete, func, select
 from starlette.concurrency import run_in_threadpool
 
 from . import observability
@@ -21,13 +31,38 @@ from .agents import examiner
 from .analysis.bands import cefr_from_band
 from .analysis.retry import compare
 from .config import get_settings
-from .db import Attempt, AuditEvent, AuthSession, PracticeSession, Retry, ReviewCard, SkillState, User, get_engine, get_session, init_db
+from .db import (
+    Attempt,
+    AuditEvent,
+    AuthSession,
+    PracticeSession,
+    Retry,
+    ReviewCard,
+    SkillState,
+    User,
+    get_engine,
+    get_session,
+    init_db,
+)
 from .learner import coach, review, skills
 from .pipeline import analyse
 from .questions import QUESTIONS, Question, as_dict
 from .security import (
-    CurrentUser, audit, burn_time_for_unknown_user, client_ip, end_all_sessions, end_session, hash_password, is_locked,
-    optional_user, password_problem, rate_limit, register_failure, register_success, require_admin, start_session,
+    CurrentUser,
+    audit,
+    burn_time_for_unknown_user,
+    client_ip,
+    end_all_sessions,
+    end_session,
+    hash_password,
+    is_locked,
+    optional_user,
+    password_problem,
+    rate_limit,
+    register_failure,
+    register_success,
+    require_admin,
+    start_session,
     verify_password,
 )
 from .speech.transcriber import transcriber
@@ -40,14 +75,14 @@ log = logging.getLogger("augus")
 def _housekeeping() -> None:
     """Delete recordings past the retention period and expired demo accounts."""
     with Session(get_engine()) as db:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if settings.audio_retention_days:
             cutoff = now - timedelta(days=settings.audio_retention_days)
             for a in db.exec(select(Attempt).where(Attempt.created_at < cutoff, Attempt.audio_file != "")).all():
                 (settings.audio_dir / a.audio_file).unlink(missing_ok=True)
                 a.audio_file = ""
                 db.add(a)
-        for demo in db.exec(select(User).where(User.is_demo == True, User.created_at < now - timedelta(days=1))).all():  # noqa: E712
+        for demo in db.exec(select(User).where(col(User.is_demo).is_(True), User.created_at < now - timedelta(days=1))).all():
             _delete_user_data(db, demo.id, delete_account=True)
         db.commit()
 
@@ -214,7 +249,7 @@ def _update_learner(db: Session, user: User, attempt: Attempt) -> dict:
         state.p_mastery = skills.bkt_update(state.p_mastery, correct)
         state.observations += 1
         state.correct += int(correct)
-        state.updated_at = datetime.now(timezone.utc)
+        state.updated_at = datetime.now(UTC)
         db.add(state)
     added = review.add_cards(db, review.cards_from_answer(user.id, attempt.id, attempt.metrics, attempt.feedback))
     return {"skills_observed": len(obs), "cards_added": added}
@@ -229,7 +264,7 @@ async def _analyse_and_store(db: Session, user: User, question: Question, audio:
         path.unlink(missing_ok=True)
         observability.ANALYSES.labels("error").inc()
         log.exception("Analysis failed")
-        raise HTTPException(503, "Could not analyse the recording. Check that the speech model is available and try again.")
+        raise HTTPException(503, "Could not analyse the recording. Check that the speech model is available and try again.") from None
     attempt = Attempt(
         user_id=user.id, session_id=session_id, part=question.part, question_id=question.id,
         question_text=question.text, audio_file=path.name, **result,
@@ -280,7 +315,6 @@ def _delete_user_data(db: Session, user_id: str, delete_account: bool = False) -
 
 @app.get("/api/health")
 def health() -> dict:
-    from .analysis.coherence import embedder
     from .analysis.pronunciation import scorer
 
     return {
@@ -346,7 +380,7 @@ def register(body: RegisterIn, request: Request, response: Response, db: DB) -> 
         raise HTTPException(422, problem)
     if db.exec(select(User).where(User.email == email)).first():
         raise HTTPException(409, "An account with this e-mail already exists. Sign in instead.")
-    first_user = db.exec(select(func.count()).select_from(User).where(User.is_demo == False)).one() == 0  # noqa: E712
+    first_user = db.exec(select(func.count()).select_from(User).where(col(User.is_demo).is_(False))).one() == 0
     user = User(email=email, name=body.name.strip(), password_hash=hash_password(body.password), role="admin" if first_user else "learner")
     db.add(user)
     db.flush()
@@ -468,7 +502,7 @@ def export_data(request: Request, db: DB, user: CurrentUser) -> JSONResponse:
     audit(db, "data_export", request, user.id)
     db.commit()
     payload = {
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "account": _user_dict(user),
         "answers": [_full(a) for a in attempts],
         "review_cards": [c.model_dump(mode="json") for c in cards],
@@ -651,7 +685,7 @@ async def retry_sentence(
         heard = (await run_in_threadpool(transcriber.transcribe, path)).text
     except Exception:
         log.exception("Retry transcription failed")
-        raise HTTPException(503, "Could not analyse the recording. Try again.")
+        raise HTTPException(503, "Could not analyse the recording. Try again.") from None
     finally:
         path.unlink(missing_ok=True)
     result = compare(target, heard, must_include)
@@ -717,7 +751,7 @@ def progress(db: DB, user: CurrentUser) -> dict:
 
 @app.get("/api/coach/plan")
 def coach_plan(db: DB, user: CurrentUser) -> dict:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     due = db.exec(select(func.count()).select_from(ReviewCard).where(ReviewCard.user_id == user.id, ReviewCard.due <= now)).one()
     last = db.exec(select(Attempt).where(Attempt.user_id == user.id).order_by(Attempt.created_at.desc()).limit(10)).all()
     unclear = [w for a in last for w in (a.metrics.get("unclear_words") or [])]
@@ -728,7 +762,7 @@ def coach_plan(db: DB, user: CurrentUser) -> dict:
 
 @app.get("/api/review/due")
 def review_due(db: DB, user: CurrentUser, limit: int = Query(20, ge=1, le=100)) -> dict:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     cards = db.exec(select(ReviewCard).where(ReviewCard.user_id == user.id, ReviewCard.due <= now).order_by(ReviewCard.due).limit(limit)).all()
     total = db.exec(select(func.count()).select_from(ReviewCard).where(ReviewCard.user_id == user.id)).one()
     return {
@@ -767,7 +801,7 @@ def delete_all_data(request: Request, db: DB, user: CurrentUser) -> None:
 
 @app.get("/api/admin/stats")
 def admin_stats(db: DB, admin: Annotated[User, Depends(require_admin)]) -> dict:
-    users = db.exec(select(func.count()).select_from(User).where(User.is_demo == False)).one()  # noqa: E712
+    users = db.exec(select(func.count()).select_from(User).where(col(User.is_demo).is_(False))).one()
     attempts = db.exec(select(Attempt.metrics).order_by(Attempt.created_at.desc()).limit(200)).all()
     totals = sorted(m.get("timings", {}).get("total_s") for m in attempts if m.get("timings", {}).get("total_s"))
 
