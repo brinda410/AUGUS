@@ -11,7 +11,7 @@ psycopg[binary]>=3.2      # PostgreSQL driver (production)
 argon2-cffi>=23.1
 
 # Speech and audio
-faster-whisper>=1.1
+faster-whisper>=1.2.1
 av>=14
 praat-parselmouth>=0.4.5
 soundfile>=0.12
