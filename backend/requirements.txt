@@ -22,7 +22,7 @@ fastembed>=0.4            # ONNX sentence embeddings (bge-small)
 numpy>=1.26
 
 # Agents and LLM
-langgraph>=0.2
+langgraph>=1.3.3
 google-genai>=1.0
 
 # Learner model
