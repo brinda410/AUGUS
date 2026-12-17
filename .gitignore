@@ -26,3 +26,6 @@ evals/.cache/
 
 ml/.cache/
 ml/**/features_*.parquet
+
+# Local editor/agent settings
+.claude/

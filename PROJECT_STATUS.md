@@ -1,43 +1,43 @@
 # AUGUS — Project Status
 
-Updated after every development phase. A feature is listed as done only when it is implemented **and** tested.
+A feature is listed as done only when it is implemented **and** verified. Numbers come from `evals/REPORT.md`.
 
-Last updated: 2026-12-17 · Milestone 1 (record → analyse → report) built
+Last updated: 2026-12-17 · Milestones 1–6 built on branch `feature/full-coach`
 
 ## Done
 | Area | Item | Verified by |
 |---|---|---|
-| Speech | Browser recording (MediaRecorder) with live input level, time limits, minimum length | Chrome with simulated microphone: record, too-short warning, upload |
-| Speech | Upload validation (size limit, audio signature check) | API tests; real Chrome WebM upload accepted |
-| Speech | faster-whisper transcription with word timestamps and verbatim prompt | Code review only: the model could not be downloaded in the build environment (see Known issues) |
-| Analysis | Fluency: speech rate, articulation rate, pauses, long pauses, mean length of run, fillers, repetitions, start delay | Unit tests |
-| Analysis | Vocabulary: MTLD lexical diversity, less common words | Unit tests |
-| Analysis | Clarity proxy from recognition confidence | Unit tests |
-| Analysis | Gemini feedback with JSON schema and evidence filter | Evidence filter unit-tested; schema builds offline; live API call not run (no key in build environment) |
-| Analysis | Band ranges v0 (rule-based, uncalibrated) | Unit tests (monotonicity, half bands, minimum length) |
-| Analysis | Say it again: word diff and fix check | Unit + API tests |
-| App | Home, practice by part, mock test, report, mock-test report, progress, history, settings, 404 | Rendered in Chrome at 1440 px and 390 px; no console errors; no horizontal overflow |
-| App | Delete one answer / delete all data | API tests |
-
-## Not started / next
-| Milestone | Item |
-|---|---|
-| M2 | Pronunciation model fine-tuned on speechocean762, with correlation report |
-| M3 | QLoRA grammar model (replace or compare with Gemini), ERRANT evaluation |
-| M4 | LangGraph examiner and coach agents, LangSmith traces and evals |
-| M5 | Trained and calibrated band estimators; mistake clustering; spaced repetition |
-| M6 | Accounts and authentication, AWS deployment, CI/CD, security audit |
+| Speech | Browser recording, upload validation (size, magic bytes) | API tests; Chrome |
+| Speech | PyAV decoding + faster-whisper with verbatim prompt | Real recording end to end (word-perfect on a 23 s sample); ASR eval |
+| Analysis | Fluency, lexical diversity, less common words | Unit tests |
+| Analysis | Prosody (pitch variation, range, monotone) with Praat | Real recording through the running server |
+| Analysis | Pronunciation scorer (LightGBM on speechocean762) | Trained and evaluated on unseen speakers (`evals/results/pronunciation.json`) |
+| Analysis | Relevance, cue-card coverage, linking devices (bge-small) | Relevance eval, AUC 0.987; threshold tuned from it |
+| Analysis | Grammatical range detector | Eval F1 0.97; two detector bugs found by the eval and fixed |
+| Analysis | Gemini feedback with evidence filter | Evidence eval 18/18; live API not run (no key configured) |
+| Analysis | Band estimator v1 (ranges, confidence, CEFR) | Unit tests; monotonicity eval |
+| Agent | LangGraph examiner with probing | 500 simulated tests, 100% structural compliance |
+| Learner | BKT over 17 skills, FSRS review cards, daily coach | Unit tests; BKT eval AUC 0.76 vs 0.70 baseline |
+| Accounts | Sign-up, sign-in, demo sandbox, export, delete account, admin stats | API and security tests (14) |
+| Security | Argon2id, hashed session tokens, CSRF, rate limits, lockout, audit log, CSP and headers, origin secret | Security tests |
+| Ops | Prometheus metrics, request IDs, JSON logs, retention cleanup | Tests; `/metrics` |
+| App | Landing, auth, Home, Coach, Practice, Mock test, Report (pronunciation heatmap, pitch chart, coherence, grammar range), Review, Progress, History, Settings | Built and checked in the browser: sign-up, real answer report, Coach, Progress, Review |
+| Delivery | Dockerfile, compose, CloudFormation (EC2 + CloudFront), CI, CodeQL, deploy workflow, Dependabot | Template and workflows written; **not yet deployed** (needs your AWS sign-in) |
 
 ## Tests
-- Backend: 16 passing (`pytest -q`).
-- Frontend: TypeScript build passes (`npm run build`).
+- Backend: 52 passing (`pytest -q`), ruff clean.
+- Offline eval gate: `python evals/run_offline.py --check` passes.
+- Frontend: TypeScript build passes; lint has only React-compiler style warnings.
 
-## Benchmarks
-None run yet. No latency or accuracy figures may be quoted until measured.
+## Not done
+| Item | Why |
+|---|---|
+| AWS deployment | Needs the AWS CLI installed and signed in to your account |
+| Public GitHub repo | Needs your go-ahead to publish |
+| Calibrated band scores | Needs examiner-scored IELTS recordings, which are not openly available |
+| Fine-tuned grammar model (QLoRA) | Dropped to keep the stack CPU-only and the disk small; Gemini + evidence filter instead |
 
-## Known issues and limitations
-- End-to-end analysis with the real Whisper model has not been run in the build environment because Hugging Face downloads were blocked there; it needs a first run on a normal internet connection.
-- Band estimates are uncalibrated rules; they show direction, not official scores.
-- Clarity is a proxy from recognition confidence, not a phoneme-level pronunciation score.
-- Single-user local app: there are no accounts yet, so it should not be exposed on a public network until M6.
-- Analysis runs inside the request; very long recordings on slow CPUs may take a minute or more.
+## Known limitations
+- Band estimates are rule-based ranges, not official scores.
+- The ASR eval uses synthetic voices; real learner speech will have higher WER.
+- Cloud instance uses Whisper `base.en` to stay within CloudFront's 60 s timeout.

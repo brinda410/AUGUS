@@ -63,7 +63,8 @@ class Transcriber:
         audio = load_audio(audio_path)
         return self.transcribe_array(audio)
 
-    def transcribe_array(self, audio: np.ndarray) -> Transcription:
+    def transcribe_array(self, audio: np.ndarray, prompt: str | None = VERBATIM_PROMPT) -> Transcription:
+        """`prompt=None` turns the verbatim prompt off (used by the ASR ablation eval)."""
         model = self._get_model()
         segments, _info = model.transcribe(
             audio,
@@ -71,7 +72,7 @@ class Transcriber:
             beam_size=5,
             word_timestamps=True,
             vad_filter=False,
-            initial_prompt=VERBATIM_PROMPT,
+            initial_prompt=prompt,
             condition_on_previous_text=False,
         )
         words: list[Word] = []

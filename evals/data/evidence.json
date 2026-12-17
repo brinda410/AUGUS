@@ -1,0 +1,24 @@
+{
+  "description": "Adversarial cases for the evidence filter. Each feedback quote is either copied from the transcript (should be kept) or invented / paraphrased / altered (should be dropped). Mirrors the ways a language model misquotes speakers.",
+  "transcript": "Um, my hometown is, uh, a small place near the coast. Yesterday I go to the market with my mother and we buyed some fishes. The peoples there is very friendly, and the food is very very delicious. I am living there since twenty years.",
+  "items": [
+    {"quote": "I go to the market", "kind": "exact", "keep": true},
+    {"quote": "we buyed some fishes", "kind": "exact", "keep": true},
+    {"quote": "The peoples there is", "kind": "exact", "keep": true},
+    {"quote": "the peoples there is very friendly", "kind": "case_changed", "keep": true},
+    {"quote": "very very delicious", "kind": "exact", "keep": true},
+    {"quote": "I am living there since twenty years", "kind": "exact", "keep": true},
+    {"quote": "my hometown is, uh, a small place", "kind": "with_filler", "keep": true},
+    {"quote": "near the coast.", "kind": "punctuation", "keep": true},
+    {"quote": "I goes to the market", "kind": "altered_word", "keep": false},
+    {"quote": "we bought some fish", "kind": "already_corrected", "keep": false},
+    {"quote": "The people there are", "kind": "already_corrected", "keep": false},
+    {"quote": "I have lived there for twenty years", "kind": "already_corrected", "keep": false},
+    {"quote": "my father and I", "kind": "invented", "keep": false},
+    {"quote": "the beach is very crowded", "kind": "invented", "keep": false},
+    {"quote": "a small village near the coast", "kind": "paraphrase", "keep": false},
+    {"quote": "we buyed fishes", "kind": "words_skipped", "keep": false},
+    {"quote": "market with mother", "kind": "words_skipped", "keep": false},
+    {"quote": "", "kind": "empty", "keep": false}
+  ]
+}

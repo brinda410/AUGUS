@@ -129,7 +129,7 @@ def generate_feedback(*, part: int, question: str, transcript: str, metrics: dic
     except ValidationError:
         log.warning("Feedback response did not match the schema")
         return {"status": "failed", "feedback": None, "dropped_unverified": 0}
-    except Exception as exc:  # network errors, quota, invalid key
+    except Exception as exc:  # noqa: BLE001 - network, quota, invalid key: feedback is optional
         log.warning("Feedback request failed: %s", type(exc).__name__)
         return {"status": "failed", "feedback": None, "dropped_unverified": 0}
 

@@ -1,6 +1,6 @@
 # AUGUS — Architecture and Implementation Plan
 
-> Status: **planning**. Nothing here is implemented yet. `PROJECT_STATUS.md` is the source of truth for what exists.
+> Status: **original plan, kept for reference.** Most of it is now built; the README describes the system as it is, and `PROJECT_STATUS.md` lists what is done and what changed from this plan (for example, the QLoRA grammar model was replaced by Gemini plus an evidence filter to keep the stack CPU-only).
 
 ## 1. Product
 

@@ -11,12 +11,7 @@ from app.speech.transcriber import Transcription
 WEBM_HEADER = b"\x1a\x45\xdf\xa3" + b"\x00" * 2000
 PASSWORD = "correct horse battery"
 
-SPOKEN = (
-    "um well I think my hometown is a really lively place because there are lots of markets "
-    "and uh people love meeting their friends in the evening near the river and the food is "
-    "absolutely delicious so I would recommend visiting during the festival season although "
-    "it has become more crowded since the new bridge was built"
-).split()
+SPOKEN = ["um", "well", "I", "think", "my", "hometown", "is", "a", "really", "lively", "place", "because", "there", "are", "lots", "of", "markets", "and", "uh", "people", "love", "meeting", "their", "friends", "in", "the", "evening", "near", "the", "river", "and", "the", "food", "is", "absolutely", "delicious", "so", "I", "would", "recommend", "visiting", "during", "the", "festival", "season", "although", "it", "has", "become", "more", "crowded", "since", "the", "new", "bridge", "was", "built"]
 
 
 def _fake_transcribe(self, path):
@@ -137,8 +132,9 @@ def test_delete_all_data_and_export(client):
 
 def test_review_cards_can_be_graded(client):
     signup(client)
-    from app.db import ReviewCard, User, get_engine
     from sqlmodel import Session, select
+
+    from app.db import ReviewCard, User, get_engine
 
     with Session(get_engine()) as db:
         user = db.exec(select(User)).first()

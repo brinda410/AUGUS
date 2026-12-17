@@ -1,5 +1,7 @@
 """Security tests: authentication, CSRF, lockout, rate limits, session handling, headers."""
 
+from datetime import UTC
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -123,13 +125,13 @@ def test_admin_stats_requires_admin():
 
 
 def test_expired_session_is_rejected():
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     client = TestClient(app)
     _register(client)
     with Session(get_engine()) as db:
         row = db.exec(select(AuthSession)).one()
-        row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        row.expires_at = datetime.now(UTC) - timedelta(minutes=1)
         db.add(row)
         db.commit()
     assert client.get("/api/attempts").status_code == 401

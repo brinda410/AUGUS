@@ -7,7 +7,7 @@ Drills are templates per skill, filled with the learner's own words where possib
 """
 
 import random
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ..questions import QUESTIONS, as_dict
 from .skills import MASTERED, P_INIT, SKILLS
@@ -166,7 +166,7 @@ def weakest(states: dict[str, float], n: int = 2) -> list[str]:
 
 
 def daily_plan(states: dict[str, float], recent_topics: list[str], due_cards: int, unclear_words: list[str], seed: int | None = None) -> dict:
-    rng = random.Random(seed if seed is not None else datetime.now(timezone.utc).strftime("%Y%m%d"))
+    rng = random.Random(seed if seed is not None else datetime.now(UTC).strftime("%Y%m%d"))
     part1 = [q for q in QUESTIONS.values() if q.part == 1 and q.topic not in recent_topics] or [q for q in QUESTIONS.values() if q.part == 1]
     part2 = [q for q in QUESTIONS.values() if q.part == 2 and q.topic not in recent_topics] or [q for q in QUESTIONS.values() if q.part == 2]
     warmup = rng.sample(part1, k=min(2, len(part1)))
@@ -185,7 +185,7 @@ def daily_plan(states: dict[str, float], recent_topics: list[str], due_cards: in
         drills.append(template)
 
     return {
-        "date": datetime.now(timezone.utc).date().isoformat(),
+        "date": datetime.now(UTC).date().isoformat(),
         "steps": [
             {"key": "warmup", "title": "Warm-up", "minutes": 3, "questions": [as_dict(q) for q in warmup]},
             {"key": "long_turn", "title": "Long turn", "minutes": 4, "question": as_dict(card)},

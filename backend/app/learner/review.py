@@ -9,7 +9,7 @@ FSRS (Free Spaced Repetition Scheduler) models memory stability and difficulty p
 and schedules the next review for 90% recall probability.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fsrs import Card, Rating, Scheduler
 from sqlmodel import Session, select
@@ -22,7 +22,7 @@ RATINGS = {1: Rating.Again, 2: Rating.Hard, 3: Rating.Good, 4: Rating.Easy}
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def cards_from_answer(user_id: str, attempt_id: str, metrics: dict, feedback: dict | None) -> list[ReviewCard]:

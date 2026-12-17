@@ -145,7 +145,7 @@ def _generated_probe(question: str, transcript: str) -> str | None:
         text = client.models.generate_content(model=settings.gemini_model, contents=prompt).text or ""
         text = text.strip().strip('"').split("\n")[0]
         return text if 3 <= len(text.split()) <= 20 and text.endswith("?") else None
-    except Exception as exc:  # network, quota
+    except Exception as exc:  # noqa: BLE001 - network, quota: fall back to a template probe
         log.warning("Probe generation failed: %s", type(exc).__name__)
         return None
 

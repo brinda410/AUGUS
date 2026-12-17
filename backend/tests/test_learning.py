@@ -1,6 +1,6 @@
 """Tests for the new analysis stages, learner model, review scheduler, coach and examiner."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
@@ -9,12 +9,16 @@ from app.analysis.bands import cefr_from_band, estimate_bands
 from app.analysis.coherence import linking_devices, relevance_label
 from app.analysis.fluency import Word
 from app.analysis.grammar_range import grammar_range_metrics
-from app.analysis.pronunciation import FEATURES, pronunciation_features, score_to_band, word_heatmap
+from app.analysis.pronunciation import (
+    FEATURES,
+    pronunciation_features,
+    score_to_band,
+    word_heatmap,
+)
 from app.analysis.prosody import prosody_metrics
 from app.db import ReviewCard
 from app.learner import coach, review, skills
 from app.questions import QUESTIONS
-
 
 # ------------------------------------------------------------------ prosody
 
@@ -125,7 +129,7 @@ def test_observations_from_metrics():
 
 
 def test_fsrs_schedules_good_later_than_again():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     again = review.grade(ReviewCard(user_id="u", kind="grammar", front="a", back="b", fsrs={}), 1, now)
     good = review.grade(ReviewCard(user_id="u", kind="grammar", front="a", back="b", fsrs={}), 4, now)
     assert good.due > again.due and again.lapses == 1

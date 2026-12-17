@@ -1,136 +1,200 @@
 # AUGUS
 
-**Spoken-English and IELTS Speaking coach.** You answer out loud; AUGUS transcribes exactly what you said (including pauses and fillers), measures fluency, vocabulary and clarity, checks grammar against your own words, estimates a band range per IELTS criterion, and turns your mistakes into practice.
+**An AI speaking coach for spoken English and IELTS Speaking.** You answer out loud. AUGUS transcribes exactly what you said, including pauses, fillers and repetitions, and scores pronunciation with a model trained on expert ratings. It measures intonation from the audio signal, checks relevance and coherence with sentence embeddings, and estimates a band range per IELTS criterion. It then turns your weak points into a daily plan and spaced-repetition review. A LangGraph examiner agent runs full mock tests and asks follow-up questions when an answer is thin.
 
-> Scores are estimates from measured features, not official IELTS results. See *How scoring works* below.
+> Band scores are estimates from measured features, shown as ranges. They are not official IELTS results; see [Limitations](#limitations).
 
-## Features
+<!-- EVAL-SUMMARY:START -->
+| What is measured | Result | How |
+|---|---|---|
+| Pronunciation scorer vs. expert ratings | _filled by eval_ | LightGBM on speechocean762, unseen speakers |
+| Speech recognition | _filled by eval_ | faster-whisper with verbatim prompt |
+| Answer relevance | ROC AUC **0.987** | bge-small embeddings, 120 question/answer pairs |
+| Grammatical-range detector | F1 **0.97** | 30 hand-labelled sentences |
+| Hallucination guard (evidence filter) | **18/18** quotes classified correctly | invented, paraphrased and silently corrected quotes |
+| Examiner agent compliance | **100%** of 500 simulated tests | part order, timing, probing rules |
+| Learner model (BKT) | AUC **0.76** vs 0.70 last-observation baseline | 200 simulated learners |
+<!-- EVAL-SUMMARY:END -->
 
-| Feature | What it does |
+Full numbers, method and known errors: [evals/REPORT.md](evals/REPORT.md).
+
+## What it does
+
+| Area | Feature |
 |---|---|
-| Practice by part | Part 1 interview questions, Part 2 cue cards with a 1-minute preparation timer and notes, Part 3 discussion questions |
-| Full mock test | Examiner voice reads each part's introduction and questions; Part 2 prep and the 2-minute limit run automatically; one combined report at the end |
-| Interactive replay | Your recording with a word-by-word transcript: click any word to hear it; pauses, fillers, unclear words and grammar issues are marked in place |
-| Fluency measurements | Speech rate, words between pauses, long pauses, fillers per minute, repetitions, start delay |
-| Vocabulary measurements | Lexical diversity (MTLD), share of less common words (word-frequency based) |
-| Clarity | Words the recogniser was unsure about (a pronunciation proxy until the fine-tuned pronunciation model ships) |
-| Grammar, vocabulary, coherence | Corrections with error type and rule, better word choices, relevance and linking words (Gemini API) |
-| Evidence check | Any correction that quotes words not found in your transcript is discarded automatically |
-| Band-up rewrite | Your own answer rewritten one band higher, with each change tagged by criterion and explained |
-| Say it again | Re-record the corrected sentence; AUGUS checks that the fix is now in your speech |
-| Progress | Band trends per criterion, speaking speed and fillers over time, the grammar patterns you repeat, streak |
-| Privacy | Everything stays on the machine running the server; one-click delete of all recordings and results |
+| **Practice** | IELTS Part 1 interview questions, Part 2 cue cards with a 1-minute preparation timer and notes, Part 3 discussion questions; 70 original questions across 18 topics |
+| **Mock test agent** | LangGraph state machine plays the examiner: plans a full test (two Part 1 topics, one cue card, linked Part 3), reads introductions aloud, enforces timing, and **probes short Part 3 answers** with a follow-up ("Why do you think that is?"), generated from your own words when Gemini is configured |
+| **Verbatim transcription** | Whisper with word timestamps and a disfluent priming prompt, so "um", "uh" and repeated words are kept for fluency scoring |
+| **Fluency** | Speech rate, mean length of run, long pauses, fillers per minute, repetitions, start delay |
+| **Pronunciation model** | Gradient-boosted model trained on 5,000 expert-scored utterances (speechocean762) predicts an accuracy score from recogniser confidence, timing and prosody features; per-word clarity heatmap |
+| **Intonation** | Pitch contour, pitch variation in semitones, pitch range and monotone detection with Praat (Parselmouth) |
+| **Coherence** | Relevance to the question (embedding similarity, threshold tuned by eval), Part 2 cue-card coverage per bullet, linking devices by function (contrast, cause, example, sequence…) |
+| **Lexical resource** | Lexical diversity (MTLD), share of less common words |
+| **Grammatical range** | Detects conditionals, relative clauses, passives, present perfect and subordinate clauses offline, and says which ones you haven't tried |
+| **Language feedback** (optional) | Grammar corrections with rule and error type, better word choices, and a rewrite of your answer one band higher (Gemini, JSON schema) |
+| **Hallucination guard** | Every piece of feedback that quotes you is kept only if those exact words are in your transcript |
+| **Band estimates** | Half-band range and confidence per criterion, overall band and CEFR level, with the evidence each estimate used |
+| **Say it again** | Re-record a corrected sentence; AUGUS checks that the fix is now in your speech |
+| **Learner model** | Bayesian knowledge tracing over 17 sub-skills (fillers, pace, linking, articles, intonation…) updated after every answer |
+| **Daily coach** | Today's plan: warm-up questions on topics you haven't covered, a long turn, two drills for your weakest skills, and due reviews |
+| **Spaced repetition** | Your own mistakes, better words and unclear words become review cards scheduled with FSRS |
+| **Progress** | Band trends, CEFR level, skill mastery bars, topic coverage, speaking speed and fillers over time, streak |
+| **Accounts and privacy** | Sign-up, demo sandbox, data export (JSON), delete account, audio auto-deleted after 90 days |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Browser<br/>React + MediaRecorder] -->|HTTPS| CF[CloudFront<br/>TLS, caching]
+    CF -->|X-Origin-Verify| API[FastAPI<br/>auth, CSRF, rate limits]
+    API --> P[Analysis pipeline]
+    API --> AG[Examiner agent<br/>LangGraph]
+    API --> L[Learner model<br/>BKT + FSRS]
+    API --> DB[(SQLModel<br/>SQLite / PostgreSQL)]
+    P --> W[faster-whisper<br/>CTranslate2 int8]
+    W --> PAR{{parallel stages}}
+    PAR --> PR[Prosody<br/>Praat]
+    PAR --> CO[Coherence<br/>bge-small ONNX]
+    PAR --> M[Fluency, lexical,<br/>grammar range]
+    PR --> PS[Pronunciation<br/>LightGBM]
+    M --> PS
+    PS --> FB[Gemini feedback<br/>+ evidence filter]
+    CO --> FB
+    FB --> BE[Band estimator v1]
+```
+
+After transcription, the prosody and embedding stages run in parallel threads (Praat, ONNX Runtime and NumPy release the GIL). Every stage is timed, and the timings are exported as Prometheus histograms.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19 + TypeScript (Vite), Bootstrap 5 with a custom theme, Bootstrap Icons, Recharts, Web Audio + MediaRecorder |
-| Backend | FastAPI (Python), SQLModel (SQLite locally, PostgreSQL in production) |
-| Speech recognition | faster-whisper (Whisper `small.en`, int8 on CPU) with word timestamps and a verbatim prompt that keeps fillers |
-| Analysis | Pure-Python fluency and MTLD measures, `wordfreq` for word rarity |
-| Language feedback | Gemini API with a JSON schema, then an evidence filter |
-| Tests | pytest (analysis unit tests + API tests with a fake speech model) |
+| Speech recognition | faster-whisper (CTranslate2, int8 on CPU), PyAV decoding to 16 kHz |
+| ML models | LightGBM pronunciation regressor (trained here), BAAI/bge-small-en-v1.5 embeddings via fastembed (ONNX Runtime), Praat via Parselmouth |
+| Agent | LangGraph `StateGraph` with persisted state; optional Gemini for generated probes and feedback (Pydantic JSON schema) |
+| Learner modelling | Bayesian knowledge tracing (own implementation), FSRS v6 scheduler |
+| Backend | FastAPI, SQLModel (SQLite locally, PostgreSQL ready), Pydantic Settings |
+| Frontend | React 19, TypeScript, Vite, Bootstrap 5, Recharts, Web Audio + MediaRecorder |
+| ML tooling | pandas, PyArrow, scikit-learn, SciPy, Hugging Face `datasets`, jiwer |
+| Quality | pytest (52 tests, coverage gate 75%), ruff, offline eval gate in CI, CodeQL, pip-audit, npm audit, Dependabot |
+| Observability | Prometheus metrics (`/metrics`), request IDs, JSON logs |
+| Delivery | Multi-stage Docker image (non-root, read-only root filesystem), GitHub Actions, AWS CloudFormation (EC2 + CloudFront), GitHub OIDC deploy role, SSM |
 
-## Setup
+## Security
 
-### Requirements
+| Control | Implementation |
+|---|---|
+| Passwords | Argon2id; at least 10 characters, common and trivial passwords rejected |
+| Sessions | Random 256-bit token in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie; only its SHA-256 is stored; 14-day expiry; sign out everywhere on password change |
+| CSRF | Double-submit token (`augus_csrf` cookie + `X-CSRF-Token` header) on every state-changing request |
+| Brute force | Per-IP sliding-window rate limits (login, sign-up, analysis, agent) and account lockout after 5 failed logins for 15 minutes |
+| Authorisation | Every query is scoped to the signed-in user; admin-only routes; first account becomes admin |
+| Audit log | Sign-ins, failures, lockouts, password changes, exports and deletions recorded with IP |
+| Input | Upload size and type checks, decoded with PyAV, Pydantic validation on every body |
+| Headers | Strict CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (microphone self only), HSTS in production |
+| Origin protection | EC2 security group admits only CloudFront's origin-facing IP range, and the app rejects requests without the secret `X-Origin-Verify` header |
+| Infrastructure | IMDSv2 only, encrypted volume, no SSH (SSM Session Manager), non-root container with dropped capabilities and `no-new-privileges` |
+| Supply chain | CodeQL, pip-audit, npm audit, Dependabot; `/metrics` behind a bearer token in production |
+| Privacy | Data export, account deletion, audio retention limit, demo accounts deleted after 24 hours |
 
-- Python 3.11 or newer
-- Node.js 20 or newer
-- About 1 GB of free disk space (speech model + packages)
-- A microphone and Chrome, Edge, Firefox or Safari
-- Optional: a free Gemini API key from <https://aistudio.google.com/apikey> for grammar, vocabulary, coherence and rewrite feedback
+## Run it locally
 
-### 1. Backend
+Requirements: Python 3.11+, Node.js 20+, about 2 GB of disk for models and packages.
 
-```bash
-cd backend
-python -m venv .venv
-# Windows:  .venv\Scripts\activate
-# macOS / Linux:
-source .venv/bin/activate
-
-pip install -r requirements-dev.txt
-cp .env.example .env          # Windows: copy .env.example .env
+```powershell
+# Backend (the virtual environment lives outside the repo to keep the project folder small)
+python -m venv $HOME\.venvs\augus
+& $HOME\.venvs\augus\Scripts\Activate.ps1
+pip install -r backend\requirements-dev.txt
+copy backend\.env.example backend\.env      # optionally add GEMINI_API_KEY
+cd backend; uvicorn app.main:app --reload --port 8000
 ```
 
-Open `backend/.env` and paste your key after `GEMINI_API_KEY=` (or leave it empty to run without the language check).
-
-```bash
-uvicorn app.main:app --reload --port 8000
+```powershell
+# Frontend (second terminal)
+cd frontend; npm install; npm run dev
 ```
 
-Check it: <http://localhost:8000/api/health>. API docs: <http://localhost:8000/api/docs>.
+Open <http://localhost:5173>, create an account (or click **Try the demo**) and allow the microphone. The first answer downloads the Whisper model (about 250 MB).
 
-The first answer you submit downloads the Whisper `small.en` model (about 250 MB) from Hugging Face, so that first analysis takes longer. Later answers start immediately.
+Or run everything in one container: `docker compose up --build`, then open <http://localhost:8000>.
 
-### 2. Frontend (second terminal)
+### Tests and evals
 
-```bash
-cd frontend
-npm install
-npm run dev
+```powershell
+cd backend; pytest -q --cov=app            # 52 tests
+cd ..; ruff check backend evals ml scripts
+python evals/run_offline.py --check        # grammar range, evidence filter, examiner, BKT, bands (CI gate)
+python evals/run_models.py all             # relevance and ASR (needs the models)
+python evals/make_report.py                # writes evals/REPORT.md
 ```
 
-Open <http://localhost:5173>, allow microphone access, and set your name under **Settings**.
+### Train the pronunciation model
 
-### 3. Run the tests
-
-```bash
-cd backend
-pytest -q
-cd ../frontend
-npm run build      # type-checks and builds
+```powershell
+python ml/pronunciation/extract_features.py --split test  --stride 4
+python ml/pronunciation/extract_features.py --split train --stride 4
+python ml/pronunciation/train.py           # writes backend/models/ and evals/results/pronunciation.json
+python scripts/build_demo_data.py          # demo account history, produced by the real pipeline
 ```
+
+Feature extraction streams the speechocean762 parquet files from Hugging Face (CC BY 4.0) into `~/.cache/augus`. Several clips are packed into each 30-second Whisper window, which makes extraction about 6× faster than one clip per window.
+
+## Deploy to AWS (free tier)
+
+`infra/aws/augus.yml` is a CloudFormation stack: one `m7i-flex.large` EC2 instance (free-tier eligible on new accounts) behind CloudFront for HTTPS, with an Elastic IP, an SSM role and no open SSH. The instance clones the repository, builds the Docker image and serves the app; the cloud configuration uses Whisper `base.en` so an answer is analysed within CloudFront's 60-second origin timeout.
+
+1. Install the [AWS CLI v2](https://aws.amazon.com/cli/) and sign in: `aws configure` (or `aws login`).
+2. Push this repository to a public GitHub repo.
+3. Run:
+
+```powershell
+./infra/aws/deploy.ps1 -RepoUrl https://github.com/<you>/augus.git -Region ap-south-1
+```
+
+The script prints the `https://….cloudfront.net` address after about 15 minutes. Later pushes to `main` deploy through `.github/workflows/deploy.yml` (GitHub OIDC role, no stored AWS keys; pass `-GitHubRepository <you>/augus` to create it). To remove everything: `aws cloudformation delete-stack --stack-name augus`.
 
 ## Configuration
 
-All settings live in `backend/.env` (see `.env.example`).
+Settings come from environment variables or `backend/.env` (see `.env.example`).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GEMINI_API_KEY` | empty | Turns on grammar, vocabulary, coherence and rewrite feedback |
-| `GEMINI_MODEL` | `gemini-3.6-flash` | Any current Gemini model id |
-| `WHISPER_MODEL` | `small.en` | `base.en` is faster; `medium.en` is more accurate but slower |
-| `WHISPER_DEVICE` | `cpu` | `cuda` if you have an NVIDIA GPU |
-| `WHISPER_COMPUTE_TYPE` | `int8` | `float16` on GPU |
+| `GEMINI_API_KEY` | empty | Turns on grammar, vocabulary and rewrite feedback, and generated examiner probes |
+| `WHISPER_MODEL` | `small.en` | `base.en` is faster (used in the cloud); `medium.en` is more accurate |
 | `DATABASE_URL` | SQLite in `backend/data/` | Any SQLAlchemy URL, e.g. PostgreSQL |
-| `MAX_UPLOAD_MB` | `15` | Largest accepted recording |
-
-## How scoring works
-
-1. **Measurements** come straight from your recording: word timings give speech rate, pauses and runs; the transcript gives lexical diversity and less common words; recogniser confidence gives clarity.
-2. **Language check** (optional) returns grammar errors and word-choice issues, each quoting your words. Quotes that aren't in the transcript are dropped.
-3. **Band estimates** (version `v0-rules-uncalibrated`) map those features to a half-band range per criterion with transparent rules in `backend/app/analysis/bands.py`. They are not yet calibrated against official scores.
-
-Planned: a pronunciation model fine-tuned on speechocean762, a QLoRA-tuned grammar model, and trained band estimators with published agreement figures. See `docs/ARCHITECTURE_PLAN.md`.
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| "Can't reach the AUGUS server" | Start the backend on port 8000 (step 1) |
-| "Could not analyse the recording" on the first try | The speech model is downloading or failed to download. Check the backend terminal and your internet connection, then try again |
-| Microphone blocked | Click the lock icon in the address bar, allow the microphone, reload |
-| No examiner voice | Your browser has no English text-to-speech voice; questions still show as text. Choose a voice in Settings |
-| Grammar card says "Needs the language check" | Add `GEMINI_API_KEY` to `backend/.env` and restart the backend |
+| `ENVIRONMENT` | `development` | `production` turns on secure cookies, HSTS, JSON logs and model warm-up |
+| `ALLOW_REGISTRATION` / `DEMO_ENABLED` | `true` | Close sign-ups or the demo sandbox |
+| `AUDIO_RETENTION_DAYS` | `90` | Recordings older than this are deleted |
+| `ORIGIN_VERIFY_SECRET` | empty | Required header from CloudFront |
+| `METRICS_TOKEN` | empty | Bearer token for `/metrics` in production |
 
 ## Project layout
 
 ```
-backend/
-  app/
-    main.py            API routes, upload checks, security headers
-    pipeline.py        analysis pipeline for one answer
-    speech/            faster-whisper wrapper
-    analysis/          fluency, lexical, clarity, feedback, bands, say-it-again
-    questions.py       original IELTS-style question bank
-  tests/               pytest suite
-frontend/
-  src/pages/           Home, Practice, Mock test, Report, Session report, Progress, History, Settings, 404
-  src/components/      Layout, speaking panel, report widgets, shared UI
-  src/lib/             API client, recorder hook, text-to-speech, preferences
-docs/ARCHITECTURE_PLAN.md
-PROJECT_STATUS.md
+backend/app/
+  main.py               API: auth, practice, mock test, coach, review, progress, admin, metrics
+  security.py           Argon2, sessions, CSRF, rate limits, lockout, audit
+  pipeline.py           analysis pipeline with parallel stages and timings
+  speech/               PyAV decoding, faster-whisper wrapper
+  analysis/             fluency, lexical, prosody, pronunciation, coherence, grammar range, feedback, bands
+  agents/examiner.py    LangGraph examiner
+  learner/              knowledge tracing, FSRS review, daily coach
+backend/tests/          API, security, learning and analysis tests
+frontend/src/           pages (Landing, Coach, Practice, Mock test, Report, Review, Progress…), components, API client
+ml/pronunciation/       feature extraction and training on speechocean762
+evals/                  eval data, runners, results and REPORT.md
+infra/aws/              CloudFormation stack and deploy scripts
+.github/workflows/      CI, CodeQL, deploy
 ```
+
+## Limitations
+
+- **Band estimates are not calibrated** against examiner-scored IELTS recordings, which are not openly available. They are transparent rules over measured features, shown as ranges with a confidence level.
+- The pronunciation model predicts utterance-level accuracy from recogniser and prosody features; it does not do phoneme-level alignment (goodness of pronunciation), and speechocean762 is read speech from Mandarin L1 speakers.
+- The ASR eval uses synthetic voices, which are cleaner than real learners.
+- Without a Gemini key, grammar accuracy is not checked; the grammar band then rests on range only and is marked low-confidence.
+
+## License and data
+
+Code: MIT. speechocean762 is CC BY 4.0 (Zhang et al., 2021). The question bank is original.
