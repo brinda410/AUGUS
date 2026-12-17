@@ -27,7 +27,7 @@ export default function Landing() {
       <header className="landing-nav">
         <Brand />
         <nav className="d-flex align-items-center gap-2">
-          <a className="btn btn-link text-decoration-none text-2 d-none d-sm-inline-block" href="https://github.com/brinda410/augus" target="_blank" rel="noreferrer noopener" id="repo-link">
+          <a className="btn btn-link text-decoration-none text-2 d-none d-sm-inline-block" href="https://github.com/brinda410/AUGUS" target="_blank" rel="noreferrer noopener" id="repo-link">
             <i className="bi bi-github me-1" aria-hidden="true" />Code
           </a>
           <Link to="/login" className="btn btn-link text-decoration-none">Sign in</Link>
