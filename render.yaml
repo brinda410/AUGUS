@@ -1,0 +1,31 @@
+# Render Blueprint: one Docker web service on the free plan.
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repository.
+# The free plan has 512 MB of memory and no persistent disk, so this uses the smallest
+# speech model, turns the embedding model off, and keeps accounts in an external
+# Postgres database (DATABASE_URL, e.g. a free Neon database). Without DATABASE_URL the app
+# uses SQLite on the instance's disk, which is wiped on every restart.
+services:
+  - type: web
+    name: augus
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: ENVIRONMENT
+        value: production
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: WHISPER_MODEL
+        value: tiny.en
+      - key: EMBEDDINGS_ENABLED
+        value: "false"
+      - key: AUDIO_RETENTION_DAYS
+        value: "7"
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

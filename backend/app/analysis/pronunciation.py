@@ -106,9 +106,9 @@ class PronunciationScorer:
                 log.info("No trained pronunciation model at %s; using the confidence proxy", model_path)
                 return
             try:
-                import lightgbm as lgb
+                from .trees import TreeModel
 
-                self._booster = lgb.Booster(model_file=str(model_path))
+                self._booster = TreeModel.load(model_path)
                 self._meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
             except Exception:
                 log.exception("Could not load the pronunciation model")
@@ -130,8 +130,8 @@ class PronunciationScorer:
         if self._booster is None:
             return None
         names = (self._meta or {}).get("features", FEATURES)
-        row = np.array([[features.get(n, 0.0) for n in names]], dtype=float)
-        return float(np.clip(self._booster.predict(row)[0], 0.0, 10.0))
+        row = [float(features.get(n, 0.0)) for n in names]
+        return float(np.clip(self._booster.predict(row), 0.0, 10.0))
 
 
 scorer = PronunciationScorer()

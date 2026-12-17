@@ -41,8 +41,8 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = None  # defaults to True in production
     allow_registration: bool = True
     demo_enabled: bool = True
-    trusted_proxy_hops: int = Field(default=0, ge=0, le=3)  # 1 behind CloudFront / a reverse proxy
-    # When set, every request must carry X-Origin-Verify with this value (added by CloudFront),
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=3)  # 1 behind a reverse proxy or CDN (Render, Cloudflare)
+    # When set, every request must carry X-Origin-Verify with this value (added by a CDN in front),
     # so the server cannot be reached around the CDN.
     origin_verify_secret: str | None = None
     metrics_token: str | None = None  # bearer token for /metrics in production
@@ -52,6 +52,15 @@ class Settings(BaseSettings):
 
     # Browser origins allowed to call the API (development only; production is same-origin)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+    @field_validator("database_url")
+    @classmethod
+    def _postgres_driver(cls, value: str) -> str:
+        """Hosted Postgres URLs (Neon, Render) start with postgres:// or postgresql://; use the psycopg 3 driver."""
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value.removeprefix(prefix)
+        return value
 
     @field_validator("gemini_api_key")
     @classmethod

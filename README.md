@@ -52,8 +52,7 @@ Full numbers, method and known errors: [evals/REPORT.md](evals/REPORT.md).
 
 ```mermaid
 flowchart LR
-    B[Browser<br/>React + MediaRecorder] -->|HTTPS| CF[CloudFront<br/>TLS, caching]
-    CF -->|X-Origin-Verify| API[FastAPI<br/>auth, CSRF, rate limits]
+    B[Browser<br/>React + MediaRecorder] -->|HTTPS| API[FastAPI<br/>auth, CSRF, rate limits]
     API --> P[Analysis pipeline]
     API --> AG[Examiner agent<br/>LangGraph]
     API --> L[Learner model<br/>BKT + FSRS]
@@ -63,7 +62,7 @@ flowchart LR
     PAR --> PR[Prosody<br/>Praat]
     PAR --> CO[Coherence<br/>bge-small ONNX]
     PAR --> M[Fluency, lexical,<br/>grammar range]
-    PR --> PS[Pronunciation<br/>LightGBM]
+    PR --> PS[Pronunciation<br/>gradient-boosted trees]
     M --> PS
     PS --> FB[Gemini feedback<br/>+ evidence filter]
     CO --> FB
@@ -82,10 +81,10 @@ After transcription, the prosody and embedding stages run in parallel threads (P
 | Learner modelling | Bayesian knowledge tracing (own implementation), FSRS v6 scheduler |
 | Backend | FastAPI, SQLModel (SQLite locally, PostgreSQL ready), Pydantic Settings |
 | Frontend | React 19, TypeScript, Vite, Bootstrap 5, Recharts, Web Audio + MediaRecorder |
-| ML tooling | pandas, PyArrow, scikit-learn, SciPy, Hugging Face `datasets`, jiwer |
-| Quality | pytest (88 tests, 87% coverage, gate 75%), ruff, offline eval gate in CI, CodeQL, pip-audit, npm audit, Dependabot |
+| ML tooling | LightGBM, pandas, PyArrow, scikit-learn, SciPy, Hugging Face `datasets`, jiwer (training and evals only; the server runs the trained trees with a 90-line pure-Python evaluator, tested to match LightGBM to 1e-9) |
+| Quality | pytest (90 tests, 87% coverage, gate 75%), ruff, offline eval gate in CI, CodeQL, pip-audit, npm audit, Dependabot |
 | Observability | Prometheus metrics (`/metrics`), request IDs, JSON logs |
-| Delivery | Multi-stage Docker image (non-root, read-only root filesystem), GitHub Actions, AWS CloudFormation (EC2 + CloudFront), GitHub OIDC deploy role, SSM |
+| Delivery | Multi-stage Docker image (non-root, read-only root filesystem), GitHub Actions, Render Blueprint (`render.yaml`), Postgres via `DATABASE_URL` |
 
 ## Security
 
@@ -99,8 +98,8 @@ After transcription, the prosody and embedding stages run in parallel threads (P
 | Audit log | Sign-ins, failures, lockouts, password changes, exports and deletions recorded with IP |
 | Input | Upload size and type checks, decoded with PyAV, Pydantic validation on every body |
 | Headers | Strict CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (microphone self only), HSTS in production |
-| Origin protection | EC2 security group admits only CloudFront's origin-facing IP range, and the app rejects requests without the secret `X-Origin-Verify` header |
-| Infrastructure | IMDSv2 only, encrypted volume, no SSH (SSM Session Manager), non-root container with dropped capabilities and `no-new-privileges` |
+| Origin protection | Optional `ORIGIN_VERIFY_SECRET`: when set, requests without that `X-Origin-Verify` header (added by a CDN in front) are rejected |
+| Container | Non-root user; with Docker Compose, a read-only root filesystem, dropped capabilities and `no-new-privileges` |
 | Supply chain | CodeQL, pip-audit, npm audit, Dependabot; `/metrics` behind a bearer token in production |
 | Privacy | Data export, account deletion, audio retention limit, demo accounts deleted after 24 hours |
 
@@ -129,7 +128,7 @@ Or run everything in one container: `docker compose up --build`, then open <http
 ### Tests and evals
 
 ```powershell
-cd backend; pytest -q --cov=app            # 88 tests
+cd backend; pytest -q --cov=app            # 90 tests
 cd ..; ruff check backend evals ml scripts
 python evals/run_offline.py --check        # grammar range, evidence filter, examiner, BKT, bands (CI gate)
 python evals/run_models.py all             # relevance, ASR and end-to-end reading (needs the models)
@@ -147,19 +146,15 @@ python scripts/build_demo_data.py          # demo account history, produced by t
 
 Feature extraction streams the speechocean762 parquet files from Hugging Face (CC BY 4.0) into `~/.cache/augus`. Several clips are packed into each 30-second Whisper window, which makes extraction about 6× faster than one clip per window.
 
-## Deploy to AWS (free tier)
+## Deploy to Render (free)
 
-`infra/aws/augus.yml` is a CloudFormation stack: one `m7i-flex.large` EC2 instance (free-tier eligible on new accounts) behind CloudFront for HTTPS, with an Elastic IP, an SSM role and no open SSH. The instance clones the repository, builds the Docker image and serves the app; the cloud configuration uses Whisper `base.en` so an answer is analysed within CloudFront's 60-second origin timeout.
+`render.yaml` is a Render Blueprint: one Docker web service on the free plan, rebuilt on every push to `main`.
 
-1. Install the [AWS CLI v2](https://aws.amazon.com/cli/) and sign in: `aws configure` (or `aws login`).
-2. Push this repository to a public GitHub repo.
-3. Run:
+1. Create a free Postgres database at [Neon](https://neon.tech) and copy its connection string. (Render's free web services have no persistent disk; without a database URL, accounts are lost whenever the service restarts.)
+2. In the [Render dashboard](https://dashboard.render.com): **New → Blueprint**, connect this repository, and fill in `DATABASE_URL` (the Neon string) and, optionally, `GEMINI_API_KEY`.
+3. The first build takes about 10 minutes. The app is then at `https://augus-….onrender.com`.
 
-```powershell
-./infra/aws/deploy.ps1 -RepoUrl https://github.com/<you>/augus.git -Region ap-south-1
-```
-
-The script prints the `https://….cloudfront.net` address after about 15 minutes. Later pushes to `main` deploy through `.github/workflows/deploy.yml` (GitHub OIDC role, no stored AWS keys; pass `-GitHubRepository <you>/augus` to create it). To remove everything: `aws cloudformation delete-stack --stack-name augus`.
+Sized for the free plan's 512 MB of memory: Whisper `tiny.en`, the embedding model off (so the answer-relevance and cue-card coverage checks are skipped), recordings kept 7 days. Measured peak memory while analysing answers: about 440 MB. Free services sleep after 15 minutes without traffic, so the first request after that takes about a minute. On a paid plan, set `WHISPER_MODEL=small.en` and `EMBEDDINGS_ENABLED=true` for the accuracy reported in the evals.
 
 ## Configuration
 
@@ -168,12 +163,12 @@ Settings come from environment variables or `backend/.env` (see `.env.example`).
 | Variable | Default | Meaning |
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Turns on grammar, vocabulary and rewrite feedback, and generated examiner probes |
-| `WHISPER_MODEL` | `small.en` | `base.en` is faster (used in the cloud); `medium.en` is more accurate |
-| `DATABASE_URL` | SQLite in `backend/data/` | Any SQLAlchemy URL, e.g. PostgreSQL |
+| `WHISPER_MODEL` | `small.en` | `tiny.en` fits a 512 MB server (used on Render's free plan); `medium.en` is more accurate |
+| `DATABASE_URL` | SQLite in `backend/data/` | Any SQLAlchemy URL; `postgres://` URLs from Neon or Render work as given |
 | `ENVIRONMENT` | `development` | `production` turns on secure cookies, HSTS, JSON logs and model warm-up |
 | `ALLOW_REGISTRATION` / `DEMO_ENABLED` | `true` | Close sign-ups or the demo sandbox |
 | `AUDIO_RETENTION_DAYS` | `90` | Recordings older than this are deleted |
-| `ORIGIN_VERIFY_SECRET` | empty | Required header from CloudFront |
+| `ORIGIN_VERIFY_SECRET` | empty | Required `X-Origin-Verify` header, when a CDN sits in front |
 | `METRICS_TOKEN` | empty | Bearer token for `/metrics` in production |
 
 ## Project layout
@@ -184,7 +179,7 @@ backend/app/
   security.py           Argon2, sessions, CSRF, rate limits, lockout, audit
   pipeline.py           analysis pipeline with parallel stages and timings
   speech/               PyAV decoding, faster-whisper wrapper
-  analysis/             fluency, lexical, prosody, pronunciation, coherence, grammar range, feedback, bands
+  analysis/             fluency, lexical, prosody, pronunciation (with a LightGBM-free tree evaluator), coherence, grammar range, feedback, bands
   agents/examiner.py    LangGraph examiner
   learner/              knowledge tracing, FSRS review, daily coach, learning path
   reading/              graded passages, passages written on request, read-aloud scoring (alignment, WCPM, phrasing)
@@ -195,8 +190,8 @@ backend/tests/          API, security, learning and analysis tests
 frontend/src/           pages (Landing, My path, Coach, Speaking, Reading aloud, Daily words, Mock test, Report, Review, Progress…), components, API client
 ml/pronunciation/       feature extraction and training on speechocean762
 evals/                  eval data, runners, results and REPORT.md
-infra/aws/              CloudFormation stack and deploy scripts
-.github/workflows/      CI, CodeQL, deploy
+render.yaml             Render deployment
+.github/workflows/      CI, CodeQL
 ```
 
 ## Limitations
