@@ -120,8 +120,11 @@ def eval_asr() -> dict:
         return sum(t in FILLERS for t in tokens(text))
 
     def repeats(text: str) -> int:
-        t = tokens(text)
-        return sum(a == b for a, b in zip(t, t[1:]))
+        """Repeated words or two-word phrases: "I, I" or "I think, I think"."""
+        t = [w for w in tokens(text) if w not in FILLERS]
+        one = sum(t[i] == t[i + 1] for i in range(len(t) - 1))
+        two = sum(t[i : i + 2] == t[i + 2 : i + 4] for i in range(len(t) - 3))
+        return one + two
 
     runs = {}
     for label, prompt in (("verbatim_prompt", VERBATIM_PROMPT), ("no_prompt", None)):
@@ -159,10 +162,84 @@ def eval_asr() -> dict:
     }
 
 
+# ------------------------------------------------------------------ reading aloud, end to end
+
+# Planted mistakes per passage: (word to replace, replacement) and a phrase to skip.
+READING_CASES = {
+    "b-morning": {"swap": [("glass", "class"), ("bread", "bed")], "skip": "and get dressed"},
+    "i-phone": {"swap": [("bright", "white"), ("brain", "train")], "skip": "and scroll through social media"},
+    "u-plastic": {"swap": [("cheap", "sheep"), ("rivers", "livers")], "skip": "in the deepest parts of the ocean,"},
+    "a-memory": {"swap": [("video", "radio"), ("subtle", "simple")], "skip": "emotions and information acquired later."},
+}
+
+
+def eval_reading() -> dict:
+    from app.reading.passages import PASSAGES
+    from app.reading.scoring import score_reading
+    from app.speech.audio import load_audio
+    from app.speech.transcriber import transcriber
+
+    rows = []
+    clean_words = clean_flagged = 0
+    planted = detected = flagged_total = flagged_true = 0
+    for i, (pid, case) in enumerate(READING_CASES.items()):
+        p = PASSAGES[pid]
+        # 1) the exact text: every flagged word is a false alarm
+        path = _synthesise_one(f"read_clean_{i}", "Zira" if i % 2 else "David", p.text)
+        clean = score_reading(p, transcriber.transcribe_array(load_audio(path)).words)
+        false_alarms = clean["counts"]["misread"] + clean["counts"]["skipped"]
+        clean_words += clean["counts"]["words"]
+        clean_flagged += false_alarms
+        # 2) with planted mistakes
+        text = p.text
+        for old, new in case["swap"]:
+            text = text.replace(f" {old}", f" {new}", 1)
+        text = text.replace(case["skip"], "", 1).replace("  ", " ")
+        path = _synthesise_one(f"read_errors_{i}", "David" if i % 2 else "Zira", text)
+        r = score_reading(p, transcriber.transcribe_array(load_audio(path)).words)
+        expected = {old for old, _ in case["swap"]} | {w.strip(",.") for w in case["skip"].split()}
+        flagged = {m["word"].lower() for m in r["misread"]} | {w.lower() for w in r["skipped"]}
+        planted += len(expected)
+        detected += len(expected & flagged)
+        flagged_total += len(flagged)
+        flagged_true += len(expected & flagged)
+        rows.append({
+            "passage": pid, "level": p.level,
+            "clean_accuracy": clean["accuracy"], "clean_false_alarms": false_alarms, "clean_overall": clean["overall"],
+            "planted": sorted(expected), "missed": sorted(expected - flagged), "extra_flags": sorted(flagged - expected),
+            "errors_overall": r["overall"],
+        })
+    return {
+        "method": "Windows voices read each passage exactly, then again with 2 misread words and 1 skipped phrase planted; "
+                  "audio goes through the full pipeline (Whisper, alignment, scoring)",
+        "passages": len(rows),
+        "false_alarm_rate_clean": round(clean_flagged / clean_words, 4),
+        "clean_reading_accuracy_mean": round(sum(r["clean_accuracy"] for r in rows) / len(rows), 3),
+        "error_detection_recall": round(detected / planted, 3),
+        "error_detection_precision": round(flagged_true / max(flagged_total, 1), 3),
+        "rows": rows,
+    }
+
+
+def _synthesise_one(name: str, voice: str, text: str) -> Path:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / f"{name}.wav"
+    if not path.exists():
+        script = (
+            "Add-Type -AssemblyName System.Speech;"
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+            f"$s.SelectVoice('Microsoft {voice} Desktop');"
+            f"$s.SetOutputToWaveFile('{path}');"
+            "$s.Speak([Console]::In.ReadToEnd()); $s.Dispose()"
+        )
+        subprocess.run(["powershell", "-NoProfile", "-Command", script], input=text, text=True, check=True)
+    return path
+
+
 def main() -> None:
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
     RESULTS.mkdir(parents=True, exist_ok=True)
-    for name, fn in (("relevance", eval_relevance), ("asr", eval_asr)):
+    for name, fn in (("relevance", eval_relevance), ("asr", eval_asr), ("reading", eval_reading)):
         if which in (name, "all"):
             result = fn()
             (RESULTS / f"{name}.json").write_text(json.dumps(result, indent=1), encoding="utf-8")

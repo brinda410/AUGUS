@@ -1,0 +1,89 @@
+{
+ "method": "Windows voices read each passage exactly, then again with 2 misread words and 1 skipped phrase planted; audio goes through the full pipeline (Whisper, alignment, scoring)",
+ "passages": 4,
+ "false_alarm_rate_clean": 0.0,
+ "clean_reading_accuracy_mean": 1.0,
+ "error_detection_recall": 0.926,
+ "error_detection_precision": 1.0,
+ "rows": [
+  {
+   "passage": "b-morning",
+   "level": "beginner",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 92,
+   "planted": [
+    "and",
+    "bread",
+    "dressed",
+    "get",
+    "glass"
+   ],
+   "missed": [
+    "glass"
+   ],
+   "extra_flags": [],
+   "errors_overall": 78
+  },
+  {
+   "passage": "i-phone",
+   "level": "intermediate",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 95,
+   "planted": [
+    "and",
+    "brain",
+    "bright",
+    "media",
+    "scroll",
+    "social",
+    "through"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 77
+  },
+  {
+   "passage": "u-plastic",
+   "level": "upper",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 98,
+   "planted": [
+    "cheap",
+    "deepest",
+    "in",
+    "ocean",
+    "of",
+    "parts",
+    "rivers",
+    "the"
+   ],
+   "missed": [
+    "cheap"
+   ],
+   "extra_flags": [],
+   "errors_overall": 81
+  },
+  {
+   "passage": "a-memory",
+   "level": "advanced",
+   "clean_accuracy": 1.0,
+   "clean_false_alarms": 0,
+   "clean_overall": 98,
+   "planted": [
+    "acquired",
+    "and",
+    "emotions",
+    "information",
+    "later",
+    "subtle",
+    "video"
+   ],
+   "missed": [],
+   "extra_flags": [],
+   "errors_overall": 83
+  }
+ ]
+}

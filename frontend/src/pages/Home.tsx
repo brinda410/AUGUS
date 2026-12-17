@@ -4,12 +4,15 @@ import { api } from '../lib/api'
 import { band, CRITERIA, errorLabel, PART_LABEL } from '../lib/format'
 import { usePrefs } from '../lib/settings'
 import type { AttemptSummary, Progress, Question } from '../lib/types'
+import { PathSummary } from './Path'
 
 const SUGGESTIONS = [
   { to: '/practice/1', title: 'Warm up with quick interview questions', note: 'Part 1 · about 30 seconds each', icon: 'bi-chat-dots' },
   { to: '/practice/2', title: 'Speak for two minutes on a cue card', note: 'Part 2 · one minute to prepare', icon: 'bi-card-text' },
   { to: '/practice/3', title: 'Discuss a bigger idea in depth', note: 'Part 3 · give and support opinions', icon: 'bi-people' },
   { to: '/mock-test', title: 'Take a full mock speaking test', note: 'Parts 1–3 · about 12 minutes', icon: 'bi-stopwatch' },
+  { to: '/reading', title: 'Read a passage aloud and get scored', note: 'Beginner to advanced · word by word', icon: 'bi-book' },
+  { to: '/words', title: "Learn today's five words", note: 'Use each one in your own sentence', icon: 'bi-journal-text' },
 ]
 
 function greeting() {
@@ -58,9 +61,11 @@ export default function Home() {
         </p>
       </section>
 
+      <PathSummary />
+
       <div className="row g-3 mb-4">
         {SUGGESTIONS.map((s) => (
-          <div key={s.to} className="col-6 col-md-3">
+          <div key={s.to} className="col-6 col-md-4">
             <Link to={s.to} className="suggestion">
               <div>
                 <div className="fw-medium">{s.title}</div>

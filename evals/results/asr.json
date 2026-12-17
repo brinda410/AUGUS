@@ -1,0 +1,25 @@
+{
+ "model": "faster-whisper small.en (int8, cpu)",
+ "n_clips": 10,
+ "audio_seconds": 88.9,
+ "speech_source": "Windows SAPI voices (David, Zira) reading disfluent scripts",
+ "cpu_threads": 12,
+ "verbatim_prompt": {
+  "wer": 0.005,
+  "wer_without_fillers": 0.005,
+  "filler_recall": 1.0,
+  "repetition_recall": 1.0,
+  "latency_p50_s": 9.37,
+  "latency_p95_s": 9.79,
+  "real_time_factor": 1.056
+ },
+ "no_prompt": {
+  "wer": 0.014,
+  "wer_without_fillers": 0.005,
+  "filler_recall": 1.0,
+  "repetition_recall": 1.0,
+  "latency_p50_s": 9.41,
+  "latency_p95_s": 11.47,
+  "real_time_factor": 1.103
+ }
+}

@@ -1,16 +1,17 @@
 # AUGUS
 
-**An AI speaking coach for spoken English and IELTS Speaking.** You answer out loud. AUGUS transcribes exactly what you said, including pauses, fillers and repetitions, and scores pronunciation with a model trained on expert ratings. It measures intonation from the audio signal, checks relevance and coherence with sentence embeddings, and estimates a band range per IELTS criterion. It then turns your weak points into a daily plan and spaced-repetition review. A LangGraph examiner agent runs full mock tests and asks follow-up questions when an answer is thin.
+**An AI coach that takes you from first words to IELTS Speaking band 7.5+.** A six-stage learning path scores your proficiency from 0 to 100 using your own practice. You answer out loud. AUGUS transcribes exactly what you said, including pauses, fillers and repetitions, and scores pronunciation with a model trained on expert ratings. It measures intonation from the audio signal, checks relevance and coherence with sentence embeddings, and estimates a band range per IELTS criterion. It then turns your weak points into a daily plan and spaced-repetition review. A LangGraph examiner agent runs full mock tests and asks follow-up questions when an answer is thin.
 
 > Band scores are estimates from measured features, shown as ranges. They are not official IELTS results; see [Limitations](#limitations).
 
 <!-- EVAL-SUMMARY:START -->
 | What is measured | Result | How |
 |---|---|---|
-| Pronunciation scorer vs. expert ratings | _filled by eval_ | LightGBM on speechocean762, unseen speakers |
-| Speech recognition | _filled by eval_ | faster-whisper with verbatim prompt |
+| Reading-aloud error detection | **0 false alarms**, **100% precision**, **93% recall** | passages read exactly and with planted mistakes, full audio pipeline |
+| Speech recognition | **0.5% WER**, 100% of fillers and repetitions kept | faster-whisper small.en + verbatim prompt (1.4% WER without it) |
+| Pronunciation scorer vs. expert ratings | Pearson **r = 0.56** vs 0.14 for the rule baseline | LightGBM on speechocean762, 125 unseen speakers |
 | Answer relevance | ROC AUC **0.987** | bge-small embeddings, 120 question/answer pairs |
-| Grammatical-range detector | F1 **0.97** | 30 hand-labelled sentences |
+| Grammatical-range detector | F1 **0.98** | 30 hand-labelled sentences |
 | Hallucination guard (evidence filter) | **18/18** quotes classified correctly | invented, paraphrased and silently corrected quotes |
 | Examiner agent compliance | **100%** of 500 simulated tests | part order, timing, probing rules |
 | Learner model (BKT) | AUC **0.76** vs 0.70 last-observation baseline | 200 simulated learners |
@@ -22,7 +23,10 @@ Full numbers, method and known errors: [evals/REPORT.md](evals/REPORT.md).
 
 | Area | Feature |
 |---|---|
-| **Practice** | IELTS Part 1 interview questions, Part 2 cue cards with a 1-minute preparation timer and notes, Part 3 discussion questions; 70 original questions across 18 topics |
+| **Learning path (0→100)** | Six stages from Foundations (A1–A2) to Exam ready (C1–C2, band 7.5+), each with goals measured from your own data (readings, words, answers, mock tests, reviews, skill mastery); one proficiency score with partial credit for every goal |
+| **Reading aloud** | 12 graded passages from beginner (A2) to advanced (C1), each training a sound or reading skill. Your recording is aligned word by word to the text: every word marked correct, unclear, misread (with what was heard) or skipped; scores for accuracy, pace (words correct per minute), phrasing, clarity and expression; specific tips; click any word to hear yourself |
+| **Daily words** | Five new IELTS words a day from a 100+ word bank (definition, collocations, examples, audio); a word counts as learnt once you use it correctly in your own sentence; learnt-word count, streak, 7-day chart; learnt words become review cards; dictionary lookup for any other word |
+| **Speaking practice** | IELTS Part 1 interview questions, Part 2 cue cards with a 1-minute preparation timer and notes, Part 3 discussion questions; 70 original questions across 18 topics |
 | **Mock test agent** | LangGraph state machine plays the examiner: plans a full test (two Part 1 topics, one cue card, linked Part 3), reads introductions aloud, enforces timing, and **probes short Part 3 answers** with a follow-up ("Why do you think that is?"), generated from your own words when Gemini is configured |
 | **Verbatim transcription** | Whisper with word timestamps and a disfluent priming prompt, so "um", "uh" and repeated words are kept for fluency scoring |
 | **Fluency** | Speech rate, mean length of run, long pauses, fillers per minute, repetitions, start delay |
@@ -37,7 +41,7 @@ Full numbers, method and known errors: [evals/REPORT.md](evals/REPORT.md).
 | **Say it again** | Re-record a corrected sentence; AUGUS checks that the fix is now in your speech |
 | **Learner model** | Bayesian knowledge tracing over 17 sub-skills (fillers, pace, linking, articles, intonation…) updated after every answer |
 | **Daily coach** | Today's plan: warm-up questions on topics you haven't covered, a long turn, two drills for your weakest skills, and due reviews |
-| **Spaced repetition** | Your own mistakes, better words and unclear words become review cards scheduled with FSRS |
+| **Spaced repetition** | Your own mistakes, misread words, new vocabulary and unclear words become review cards scheduled with FSRS |
 | **Progress** | Band trends, CEFR level, skill mastery bars, topic coverage, speaking speed and fillers over time, streak |
 | **Accounts and privacy** | Sign-up, demo sandbox, data export (JSON), delete account, audio auto-deleted after 90 days |
 
@@ -76,7 +80,7 @@ After transcription, the prosody and embedding stages run in parallel threads (P
 | Backend | FastAPI, SQLModel (SQLite locally, PostgreSQL ready), Pydantic Settings |
 | Frontend | React 19, TypeScript, Vite, Bootstrap 5, Recharts, Web Audio + MediaRecorder |
 | ML tooling | pandas, PyArrow, scikit-learn, SciPy, Hugging Face `datasets`, jiwer |
-| Quality | pytest (52 tests, coverage gate 75%), ruff, offline eval gate in CI, CodeQL, pip-audit, npm audit, Dependabot |
+| Quality | pytest (67 tests, coverage gate 75%), ruff, offline eval gate in CI, CodeQL, pip-audit, npm audit, Dependabot |
 | Observability | Prometheus metrics (`/metrics`), request IDs, JSON logs |
 | Delivery | Multi-stage Docker image (non-root, read-only root filesystem), GitHub Actions, AWS CloudFormation (EC2 + CloudFront), GitHub OIDC deploy role, SSM |
 
@@ -122,10 +126,10 @@ Or run everything in one container: `docker compose up --build`, then open <http
 ### Tests and evals
 
 ```powershell
-cd backend; pytest -q --cov=app            # 52 tests
+cd backend; pytest -q --cov=app            # 67 tests
 cd ..; ruff check backend evals ml scripts
 python evals/run_offline.py --check        # grammar range, evidence filter, examiner, BKT, bands (CI gate)
-python evals/run_models.py all             # relevance and ASR (needs the models)
+python evals/run_models.py all             # relevance, ASR and end-to-end reading (needs the models)
 python evals/make_report.py                # writes evals/REPORT.md
 ```
 
@@ -179,9 +183,12 @@ backend/app/
   speech/               PyAV decoding, faster-whisper wrapper
   analysis/             fluency, lexical, prosody, pronunciation, coherence, grammar range, feedback, bands
   agents/examiner.py    LangGraph examiner
-  learner/              knowledge tracing, FSRS review, daily coach
+  learner/              knowledge tracing, FSRS review, daily coach, learning path
+  reading/              graded passages and read-aloud scoring (alignment, WCPM, phrasing)
+  vocab/                daily-words bank, sentence checking, dictionary
+  routers/              reading and words APIs
 backend/tests/          API, security, learning and analysis tests
-frontend/src/           pages (Landing, Coach, Practice, Mock test, Report, Review, Progress…), components, API client
+frontend/src/           pages (Landing, My path, Coach, Speaking, Reading aloud, Daily words, Mock test, Report, Review, Progress…), components, API client
 ml/pronunciation/       feature extraction and training on speechocean762
 evals/                  eval data, runners, results and REPORT.md
 infra/aws/              CloudFormation stack and deploy scripts
@@ -192,7 +199,9 @@ infra/aws/              CloudFormation stack and deploy scripts
 
 - **Band estimates are not calibrated** against examiner-scored IELTS recordings, which are not openly available. They are transparent rules over measured features, shown as ranges with a confidence level.
 - The pronunciation model predicts utterance-level accuracy from recogniser and prosody features; it does not do phoneme-level alignment (goodness of pronunciation), and speechocean762 is read speech from Mandarin L1 speakers.
-- The ASR eval uses synthetic voices, which are cleaner than real learners.
+- The ASR and reading evals use synthetic voices, which are cleaner than real learners.
+- Reading-aloud scoring works at word level. Minimal-pair mispronunciations (*class* for *glass*) can be autocorrected by Whisper's language model; catching them needs phoneme-level recognition.
+- AUGUS covers speaking, reading aloud and vocabulary; the IELTS listening, reading and writing papers are not covered.
 - Without a Gemini key, grammar accuracy is not checked; the grammar band then rests on range only and is marked low-confidence.
 
 ## License and data

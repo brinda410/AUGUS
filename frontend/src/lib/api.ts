@@ -1,5 +1,6 @@
 import type {
-  Attempt, AttemptSummary, CoachPlan, Health, MockView, Progress, Question, RetryResult, ReviewDue, SessionReport, User,
+  Attempt, AttemptSummary, CoachPlan, DictionaryEntry, Health, MockView, PassageList, Progress, Question, ReadingAttempt, ReadingSummary,
+  LearningPath, RetryResult, ReviewDue, SentenceCheck, SessionReport, User, WordEntry, WordStats, WordsToday,
 } from './types'
 
 export class ApiError extends Error {
@@ -103,6 +104,26 @@ export const api = {
   mockAnswer: (sessionId: string, audio: Blob) =>
     request<MockView>(`/mock/${encodeURIComponent(sessionId)}/answer`, { method: 'POST', body: audioForm(audio) }),
   mockSkip: (sessionId: string) => request<MockView>(`/mock/${encodeURIComponent(sessionId)}/skip`, { method: 'POST' }),
+
+  // Reading aloud
+  passages: () => request<PassageList>('/reading/passages'),
+  submitReading: (audio: Blob, passageId: string) =>
+    request<ReadingAttempt>('/reading/attempts', { method: 'POST', body: audioForm(audio, { passage_id: passageId }) }),
+  readings: (passageId?: string, limit = 50) =>
+    request<ReadingSummary[]>(`/reading/attempts?limit=${limit}${passageId ? `&passage_id=${encodeURIComponent(passageId)}` : ''}`),
+  reading: (id: string) => request<ReadingAttempt>(`/reading/attempts/${encodeURIComponent(id)}`),
+  readingAudioUrl: (id: string) => `/api/reading/attempts/${encodeURIComponent(id)}/audio`,
+  deleteReading: (id: string) => request<void>(`/reading/attempts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  // Daily words
+  wordsToday: () => request<WordsToday>('/words/today'),
+  moreWords: () => request<WordsToday>('/words/more', { method: 'POST' }),
+  practiseWord: (word: string, sentence: string) =>
+    request<{ check: SentenceCheck; word: WordEntry; stats: WordStats }>(`/words/${encodeURIComponent(word)}/practice`, json('POST', { sentence })),
+  learntWords: () => request<WordEntry[]>('/words/learnt'),
+  lookup: (q: string) => request<DictionaryEntry>(`/words/lookup?q=${encodeURIComponent(q)}`),
+
+  learningPath: () => request<LearningPath>('/path'),
 
   // Learner model
   progress: () => request<Progress>('/progress'),

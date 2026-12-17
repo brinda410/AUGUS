@@ -1,9 +1,9 @@
 {
  "grammar_range": {
   "n_sentences": 30,
-  "micro_precision": 0.935,
+  "micro_precision": 0.968,
   "micro_recall": 1.0,
-  "micro_f1": 0.967,
+  "micro_f1": 0.984,
   "by_label": {
    "conditional": {
     "precision": 1.0,
@@ -22,21 +22,11 @@
     "recall": 1.0
    },
    "subordinate_clause": {
-    "precision": 0.75,
+    "precision": 0.875,
     "recall": 1.0
    }
   },
   "errors": [
-   {
-    "text": "Unless you practise every day, you won't improve much.",
-    "gold": [
-     "conditional"
-    ],
-    "pred": [
-     "conditional",
-     "subordinate_clause"
-    ]
-   },
    {
     "text": "We have known each other since primary school.",
     "gold": [

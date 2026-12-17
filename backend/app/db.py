@@ -143,6 +143,34 @@ class SkillState(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_now)
 
 
+class ReadingAttempt(SQLModel, table=True):
+    """One read-aloud recording of a graded passage, scored against the text."""
+
+    id: str = Field(default_factory=_id, primary_key=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    created_at: datetime = Field(default_factory=_now, index=True)
+    passage_id: str = Field(index=True)
+    level: str
+    audio_file: str
+    duration_s: float
+    transcript: str
+    result: dict[str, Any] = Field(sa_column=Column(JSON))
+    prosody: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+
+
+class VocabEntry(SQLModel, table=True):
+    """A word on the learner's list: today's words, words being practised, and words learnt."""
+
+    id: str = Field(default_factory=_id, primary_key=True)
+    user_id: str = Field(foreign_key="user.id", index=True)
+    word: str = Field(index=True)
+    assigned_on: str = Field(index=True)  # ISO date the word was given as a daily word
+    status: str = "new"  # "new" | "learnt"
+    sentence: str = ""  # the learner's own sentence using the word
+    attempts: int = 0
+    learnt_at: datetime | None = None
+
+
 _engine = None
 
 

@@ -1,0 +1,30 @@
+{
+ "version": "lgbm-so762-20261217",
+ "features": [
+  "conf_mean",
+  "conf_min",
+  "conf_p10",
+  "conf_p25",
+  "conf_median",
+  "conf_std",
+  "share_below_50",
+  "share_below_70",
+  "share_below_90",
+  "word_dur_mean",
+  "word_dur_std",
+  "artic_rate_wps",
+  "pause_share",
+  "n_words",
+  "pitch_variation_st",
+  "pitch_range_st",
+  "intensity_variation_db",
+  "voiced_share"
+ ],
+ "target": "accuracy",
+ "test": {
+  "pearson_r": 0.557,
+  "spearman_rho": 0.48,
+  "mae": 0.965,
+  "within_1_point": 0.63
+ }
+}
