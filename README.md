@@ -29,6 +29,7 @@ Full numbers, method and known errors: [evals/REPORT.md](evals/REPORT.md).
 | **Dictionary (British)** | Any English word with its British pronunciation: Received Pronunciation IPA, a UK recording where one exists (proxied, so the page loads no third-party media), a British synthetic voice at normal and slow speed, meanings and examples; add any word to your daily list |
 | **British English throughout** | Content is in British spelling and vocabulary, voices default to en-GB, and the scorer maps British and American spellings to one form so either is accepted |
 | **Recording storage** | See how much audio you store; delete audio only (scores kept) or everything, by age, by type, or select answers in History |
+| **MCP server for AI assistants** | The same engine as seven MCP tools (score a reading, analyse an answer, British pronunciation, write a passage, and more), so Claude Desktop, Cursor or VS Code can run a practice session; plus an agent skill that tells the assistant how |
 | **Speaking practice** | IELTS Part 1 interview questions, Part 2 cue cards with a 1-minute preparation timer and notes, Part 3 discussion questions; 70 original questions across 18 topics |
 | **Mock test agent** | LangGraph state machine plays the examiner: plans a full test (two Part 1 topics, one cue card, linked Part 3), reads introductions aloud, enforces timing, and **probes short Part 3 answers** with a follow-up ("Why do you think that is?"), generated from your own words when Gemini is configured |
 | **Verbatim transcription** | Whisper with word timestamps and a disfluent priming prompt, so "um", "uh" and repeated words are kept for fluency scoring |
@@ -82,7 +83,7 @@ After transcription, the prosody and embedding stages run in parallel threads (P
 | Backend | FastAPI, SQLModel (SQLite locally, PostgreSQL ready), Pydantic Settings |
 | Frontend | React 19, TypeScript, Vite, Bootstrap 5, Recharts, Web Audio + MediaRecorder |
 | ML tooling | LightGBM, pandas, PyArrow, scikit-learn, SciPy, Hugging Face `datasets`, jiwer (training and evals only; the server runs the trained trees with a 90-line pure-Python evaluator, tested to match LightGBM to 1e-9) |
-| Quality | pytest (90 tests, 87% coverage, gate 75%), ruff, offline eval gate in CI, CodeQL, pip-audit, npm audit, Dependabot |
+| Quality | pytest (96 tests, 88% coverage, gate 75%), ruff, offline eval gate in CI, CodeQL, pip-audit, npm audit, Dependabot |
 | Observability | Prometheus metrics (`/metrics`), request IDs, JSON logs |
 | Delivery | Multi-stage Docker image (non-root, read-only root filesystem), GitHub Actions, Render Blueprint (`render.yaml`), Postgres via `DATABASE_URL` |
 
@@ -128,7 +129,7 @@ Or run everything in one container: `docker compose up --build`, then open <http
 ### Tests and evals
 
 ```powershell
-cd backend; pytest -q --cov=app            # 90 tests
+cd backend; pytest -q --cov=app            # 96 tests
 cd ..; ruff check backend evals ml scripts
 python evals/run_offline.py --check        # grammar range, evidence filter, examiner, BKT, bands (CI gate)
 python evals/run_models.py all             # relevance, ASR and end-to-end reading (needs the models)
@@ -145,6 +146,35 @@ python scripts/build_demo_data.py          # demo account history, produced by t
 ```
 
 Feature extraction streams the speechocean762 parquet files from Hugging Face (CC BY 4.0) into `~/.cache/augus`. Several clips are packed into each 30-second Whisper window, which makes extraction about 6× faster than one clip per window.
+
+## Use AUGUS from an AI assistant (MCP)
+
+`backend/app/mcp_server.py` serves AUGUS's engine over the [Model Context Protocol](https://modelcontextprotocol.io), so an assistant can score a recording the learner made, explain British pronunciation or run a mock question. It runs locally over stdio, with the same models as the web app and no account.
+
+| Tool | What it does |
+|---|---|
+| `score_reading(audio_path, passage_id or text)` | Word-by-word read-aloud scoring: misread words with what was heard, skipped and unclear words, five sub-scores, tips |
+| `analyze_answer(audio_path, question, part)` | Verbatim transcript, estimated bands, fluency and pronunciation measurements, language feedback |
+| `list_passages(level)` / `write_passage(request, level)` | Graded passages, or a new one on any topic in British English |
+| `practice_question(part, topic)` | An IELTS Speaking question, with cue-card points for Part 2 |
+| `uk_pronunciation(word)` | British IPA, meanings and examples |
+| `check_word_usage(word, sentence)` | Checks a learner's own sentence with a new word |
+
+Add it to your assistant's MCP configuration (Claude Desktop: `claude_desktop_config.json`; Cursor: `.cursor/mcp.json`), with your own paths:
+
+```json
+{
+  "mcpServers": {
+    "augus": {
+      "command": "C:/Users/<you>/.venvs/augus/Scripts/python.exe",
+      "args": ["-m", "app.mcp_server"],
+      "env": { "PYTHONPATH": "C:/path/to/AUGUS/backend" }
+    }
+  }
+}
+```
+
+Only audio files (at most 25 MB) are read; any other path is refused with a message the assistant can show, while details of unexpected failures stay on the server. `skills/augus-speaking-coach/SKILL.md` is an agent skill that tells the assistant how to run a session with these tools. Tested through a real MCP client (`tests/test_mcp_server.py`); over stdio, a 21-second reading is scored in about 10 seconds on a laptop CPU.
 
 ## Deploy to Render (free)
 
@@ -184,6 +214,7 @@ backend/app/
   learner/              knowledge tracing, FSRS review, daily coach, learning path
   reading/              graded passages, passages written on request, read-aloud scoring (alignment, WCPM, phrasing)
   llm.py                structured Gemini calls with offline fallbacks
+  mcp_server.py         MCP server: the engine as tools for AI assistants
   vocab/                daily-words bank, sentence checking, dictionary
   routers/              reading, words and recordings-storage APIs
 backend/tests/          API, security, learning and analysis tests
@@ -191,6 +222,7 @@ frontend/src/           pages (Landing, My path, Coach, Speaking, Reading aloud,
 ml/pronunciation/       feature extraction and training on speechocean762
 evals/                  eval data, runners, results and REPORT.md
 render.yaml             Render deployment
+skills/                 agent skill for running a practice session through the MCP server
 .github/workflows/      CI, CodeQL
 ```
 

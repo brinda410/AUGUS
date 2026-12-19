@@ -32,3 +32,4 @@ fsrs>=5.0
 prometheus-client>=0.20
 httpx>=0.27
 psycopg[binary]>=3.2  # Postgres, when DATABASE_URL points at one (Render, Neon)
+mcp>=2.4                   # MCP server (app/mcp_server.py) for AI assistants
